@@ -1,0 +1,2202 @@
+port: 8081
+servers:
+  papi:
+    port: 8082
+cases:
+- id: TC-001
+  title: enrolment confirmed
+  covers:
+  - student-app-xapi-main#nominal
+  - post:\me\enrollments:application\json:student-app-xapi-config#nominal
+  - 'post:\me\enrollments:application\json:student-app-xapi-config/6-choice#when 1: #[vars.upstreamStatus == 201]'
+  - call-enrollment-papi/2-choice#no condition is true
+  - contract:POST /me/enrollments 201
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-001
+      Idempotency-Key: app-tc-001
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-001
+      Idempotency-Key: app-tc-001
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: 150
+          currency: BRL
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+  then:
+    status: 201
+    body:
+      enrollmentId: rsv-9f2a
+      headline: Inscrição confirmada!
+      classTitle: Vinyasa Iniciante
+      classStartsAt: '2026-11-21T07:00:00-03:00'
+      amountLabel: R$ 150,00
+      receiptPending: false
+    headers:
+      X-Correlation-ID: corr-tc-001
+- id: TC-002
+  title: 'correlation identifier missing: one is generated and sent on'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config#nominal
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      Idempotency-Key: app-tc-002
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: '@notEmpty()@'
+      Idempotency-Key: app-tc-002
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: 150
+          currency: BRL
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+  then:
+    status: 201
+    body:
+      enrollmentId: rsv-9f2a
+      headline: Inscrição confirmada!
+      classTitle: Vinyasa Iniciante
+      classStartsAt: '2026-11-21T07:00:00-03:00'
+      amountLabel: R$ 150,00
+      receiptPending: false
+    headers:
+      X-Correlation-ID: '@notEmpty()@'
+- id: TC-003
+  title: 'query parameter the contract does not declare: ignored'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config#nominal
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-003
+      Idempotency-Key: app-tc-003
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+    query:
+      utm: app
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-003
+      Idempotency-Key: app-tc-003
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: 150
+          currency: BRL
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+  then:
+    status: 201
+    body:
+      enrollmentId: rsv-9f2a
+      headline: Inscrição confirmada!
+      classTitle: Vinyasa Iniciante
+      classStartsAt: '2026-11-21T07:00:00-03:00'
+      amountLabel: R$ 150,00
+      receiptPending: false
+    headers:
+      X-Correlation-ID: corr-tc-003
+- id: TC-004
+  title: 'amount 0: R$ 0,00'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config#nominal
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-004
+      Idempotency-Key: app-tc-004
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-004
+      Idempotency-Key: app-tc-004
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: 0
+          currency: BRL
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+  then:
+    status: 201
+    body:
+      enrollmentId: rsv-9f2a
+      headline: Inscrição confirmada!
+      classTitle: Vinyasa Iniciante
+      classStartsAt: '2026-11-21T07:00:00-03:00'
+      amountLabel: R$ 0,00
+      receiptPending: false
+    headers:
+      X-Correlation-ID: corr-tc-004
+- id: TC-005
+  title: 'amount 0.5: R$ 0,50'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config#nominal
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-005
+      Idempotency-Key: app-tc-005
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-005
+      Idempotency-Key: app-tc-005
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: 0.5
+          currency: BRL
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+  then:
+    status: 201
+    body:
+      enrollmentId: rsv-9f2a
+      headline: Inscrição confirmada!
+      classTitle: Vinyasa Iniciante
+      classStartsAt: '2026-11-21T07:00:00-03:00'
+      amountLabel: R$ 0,50
+      receiptPending: false
+    headers:
+      X-Correlation-ID: corr-tc-005
+- id: TC-006
+  title: 'amount 1250.5: R$ 1.250,50'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config#nominal
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-006
+      Idempotency-Key: app-tc-006
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-006
+      Idempotency-Key: app-tc-006
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: 1250.5
+          currency: BRL
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+  then:
+    status: 201
+    body:
+      enrollmentId: rsv-9f2a
+      headline: Inscrição confirmada!
+      classTitle: Vinyasa Iniciante
+      classStartsAt: '2026-11-21T07:00:00-03:00'
+      amountLabel: R$ 1.250,50
+      receiptPending: false
+    headers:
+      X-Correlation-ID: corr-tc-006
+- id: TC-007
+  title: 'amount 999.99: R$ 999,99'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config#nominal
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-007
+      Idempotency-Key: app-tc-007
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-007
+      Idempotency-Key: app-tc-007
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: 999.99
+          currency: BRL
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+  then:
+    status: 201
+    body:
+      enrollmentId: rsv-9f2a
+      headline: Inscrição confirmada!
+      classTitle: Vinyasa Iniciante
+      classStartsAt: '2026-11-21T07:00:00-03:00'
+      amountLabel: R$ 999,99
+      receiptPending: false
+    headers:
+      X-Correlation-ID: corr-tc-007
+- id: TC-008
+  title: 'amount 1234567.89: R$ 1.234.567,89'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config#nominal
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-008
+      Idempotency-Key: app-tc-008
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-008
+      Idempotency-Key: app-tc-008
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: 1234567.89
+          currency: BRL
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+  then:
+    status: 201
+    body:
+      enrollmentId: rsv-9f2a
+      headline: Inscrição confirmada!
+      classTitle: Vinyasa Iniciante
+      classStartsAt: '2026-11-21T07:00:00-03:00'
+      amountLabel: R$ 1.234.567,89
+      receiptPending: false
+    headers:
+      X-Correlation-ID: corr-tc-008
+- id: TC-009
+  title: 'amount 0.125: R$ 0,13'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config#nominal
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-009
+      Idempotency-Key: app-tc-009
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-009
+      Idempotency-Key: app-tc-009
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: 0.125
+          currency: BRL
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+  then:
+    status: 201
+    body:
+      enrollmentId: rsv-9f2a
+      headline: Inscrição confirmada!
+      classTitle: Vinyasa Iniciante
+      classStartsAt: '2026-11-21T07:00:00-03:00'
+      amountLabel: R$ 0,13
+      receiptPending: false
+    headers:
+      X-Correlation-ID: corr-tc-009
+- id: TC-010
+  title: amount sent as text
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config#nominal
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-010
+      Idempotency-Key: app-tc-010
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-010
+      Idempotency-Key: app-tc-010
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: '89.90'
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+  then:
+    status: 201
+    body:
+      enrollmentId: rsv-9f2a
+      headline: Inscrição confirmada!
+      classTitle: Vinyasa Iniciante
+      classStartsAt: '2026-11-21T07:00:00-03:00'
+      amountLabel: R$ 89,90
+      receiptPending: false
+    headers:
+      X-Correlation-ID: corr-tc-010
+- id: TC-011
+  title: receipt not issued yet
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config#nominal
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-011
+      Idempotency-Key: app-tc-011
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-011
+      Idempotency-Key: app-tc-011
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: 150
+          currency: BRL
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: PENDING
+  then:
+    status: 201
+    body:
+      enrollmentId: rsv-9f2a
+      headline: Inscrição confirmada!
+      classTitle: Vinyasa Iniciante
+      classStartsAt: '2026-11-21T07:00:00-03:00'
+      amountLabel: R$ 150,00
+      receiptPending: true
+    headers:
+      X-Correlation-ID: corr-tc-011
+- id: TC-012
+  title: 'no receipt information: pending'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config#nominal
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-012
+      Idempotency-Key: app-tc-012
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-012
+      Idempotency-Key: app-tc-012
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: 150
+          currency: BRL
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+  then:
+    status: 201
+    body:
+      enrollmentId: rsv-9f2a
+      headline: Inscrição confirmada!
+      classTitle: Vinyasa Iniciante
+      classStartsAt: '2026-11-21T07:00:00-03:00'
+      amountLabel: R$ 150,00
+      receiptPending: true
+    headers:
+      X-Correlation-ID: corr-tc-012
+- id: TC-013
+  title: title with accents, quotes and emoji
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config#nominal
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-013
+      Idempotency-Key: app-tc-013
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-013
+      Idempotency-Key: app-tc-013
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          title: ' "Yoga" à noite 🧘 '
+          startsAt: '2026-12-31T23:30:00Z'
+        amount:
+          value: 150
+          currency: BRL
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+  then:
+    status: 201
+    body:
+      enrollmentId: rsv-9f2a
+      headline: Inscrição confirmada!
+      classTitle: ' "Yoga" à noite 🧘 '
+      classStartsAt: '2026-12-31T23:30:00Z'
+      amountLabel: R$ 150,00
+      receiptPending: false
+    headers:
+      X-Correlation-ID: corr-tc-013
+- id: TC-014
+  title: 'identifier and class missing: null'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config#nominal
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-014
+      Idempotency-Key: app-tc-014
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-014
+      Idempotency-Key: app-tc-014
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        amount:
+          value: 150
+        erpSync:
+          status: SYNCED
+  then:
+    status: 201
+    body:
+      enrollmentId: null
+      headline: Inscrição confirmada!
+      classTitle: null
+      classStartsAt: null
+      amountLabel: R$ 150,00
+      receiptPending: false
+    headers:
+      X-Correlation-ID: corr-tc-014
+- id: TC-015
+  title: token with special characters sent as received
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config#nominal
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-015
+      Idempotency-Key: app-tc-015
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok "é" \ $1 🧘
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-015
+      Idempotency-Key: app-tc-015
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok "é" \ $1 🧘
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: 150
+          currency: BRL
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+  then:
+    status: 201
+    body:
+      enrollmentId: rsv-9f2a
+      headline: Inscrição confirmada!
+      classTitle: Vinyasa Iniciante
+      classStartsAt: '2026-11-21T07:00:00-03:00'
+      amountLabel: R$ 150,00
+      receiptPending: false
+    headers:
+      X-Correlation-ID: corr-tc-015
+- id: TC-016
+  title: 'refusal CLASS_FULL: text for the student'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config/6-choice#otherwise
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-016
+      Idempotency-Key: app-tc-016
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-016
+      Idempotency-Key: app-tc-016
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 409
+      body:
+        code: CLASS_FULL
+        message: internal
+        correlationId: corr-upstream
+        details:
+        - x
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    status: 409
+    body:
+      code: CLASS_FULL
+      message: Esta aula lotou. Que tal outro horário?
+      correlationId: corr-upstream
+    headers:
+      X-Correlation-ID: corr-tc-016
+- id: TC-017
+  title: 'refusal CLASS_NOT_FOUND: text for the student'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config/6-choice#otherwise
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-017
+      Idempotency-Key: app-tc-017
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-017
+      Idempotency-Key: app-tc-017
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 404
+      body:
+        code: CLASS_NOT_FOUND
+        message: internal
+        correlationId: corr-upstream
+        details:
+        - x
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    status: 404
+    body:
+      code: CLASS_NOT_FOUND
+      message: Não encontramos esta aula. Atualize a agenda e tente de novo.
+      correlationId: corr-upstream
+    headers:
+      X-Correlation-ID: corr-tc-017
+- id: TC-018
+  title: 'refusal CLASS_ALREADY_STARTED: text for the student'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config/6-choice#otherwise
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-018
+      Idempotency-Key: app-tc-018
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-018
+      Idempotency-Key: app-tc-018
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 422
+      body:
+        code: CLASS_ALREADY_STARTED
+        message: internal
+        correlationId: corr-upstream
+        details:
+        - x
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    status: 422
+    body:
+      code: CLASS_ALREADY_STARTED
+      message: Esta aula já começou. Escolha um próximo horário.
+      correlationId: corr-upstream
+    headers:
+      X-Correlation-ID: corr-tc-018
+- id: TC-019
+  title: 'refusal PAYMENT_DECLINED: text for the student'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config/6-choice#otherwise
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-019
+      Idempotency-Key: app-tc-019
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-019
+      Idempotency-Key: app-tc-019
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 422
+      body:
+        code: PAYMENT_DECLINED
+        message: internal
+        correlationId: corr-upstream
+        details:
+        - x
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    status: 422
+    body:
+      code: PAYMENT_DECLINED
+      message: Pagamento não aprovado. Confira os dados do cartão ou use outro.
+      correlationId: corr-upstream
+    headers:
+      X-Correlation-ID: corr-tc-019
+- id: TC-020
+  title: 'refusal STUDENT_INACTIVE: text for the student'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config/6-choice#otherwise
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-020
+      Idempotency-Key: app-tc-020
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-020
+      Idempotency-Key: app-tc-020
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 422
+      body:
+        code: STUDENT_INACTIVE
+        message: internal
+        correlationId: corr-upstream
+        details:
+        - x
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    status: 422
+    body:
+      code: STUDENT_INACTIVE
+      message: Seu cadastro está inativo. Fale com a recepção do estúdio.
+      correlationId: corr-upstream
+    headers:
+      X-Correlation-ID: corr-tc-020
+- id: TC-021
+  title: 'refusal RESERVATION_EXPIRED: text for the student'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config/6-choice#otherwise
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-021
+      Idempotency-Key: app-tc-021
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-021
+      Idempotency-Key: app-tc-021
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 409
+      body:
+        code: RESERVATION_EXPIRED
+        message: internal
+        correlationId: corr-upstream
+        details:
+        - x
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    status: 409
+    body:
+      code: RESERVATION_EXPIRED
+      message: Sua reserva expirou durante o pagamento. O valor será estornado.
+      correlationId: corr-upstream
+    headers:
+      X-Correlation-ID: corr-tc-021
+- id: TC-022
+  title: 'refusal without a correlation identifier: ours'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config/6-choice#otherwise
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-022
+      Idempotency-Key: app-tc-022
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-022
+      Idempotency-Key: app-tc-022
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 409
+      body:
+        code: CLASS_FULL
+  then:
+    status: 409
+    body:
+      code: CLASS_FULL
+      message: Esta aula lotou. Que tal outro horário?
+      correlationId: corr-tc-022
+    headers:
+      X-Correlation-ID: corr-tc-022
+- id: TC-023
+  title: 'unknown refusal: general text, code kept'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config/6-choice#otherwise
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-023
+      Idempotency-Key: app-tc-023
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-023
+      Idempotency-Key: app-tc-023
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 404
+      body:
+        code: STUDENT_NOT_FOUND
+        correlationId: corr-upstream
+  then:
+    status: 404
+    body:
+      code: STUDENT_NOT_FOUND
+      message: Não foi possível concluir sua inscrição agora. Tente de novo em instantes.
+      correlationId: corr-upstream
+    headers:
+      X-Correlation-ID: corr-tc-023
+- id: TC-024
+  title: refusal of the gateway, without a code
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config/6-choice#otherwise
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-024
+      Idempotency-Key: app-tc-024
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-024
+      Idempotency-Key: app-tc-024
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 401
+      body:
+        error: invalid client
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-025
+  title: 'too many calls: passed on, not repeated'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config/6-choice#otherwise
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-025
+      Idempotency-Key: app-tc-025
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-025
+      Idempotency-Key: app-tc-025
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 429
+      body:
+        error: quota
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-026
+  title: 'refusal without a body: internal error'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config/6-choice#otherwise
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-026
+      Idempotency-Key: app-tc-026
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-026
+      Idempotency-Key: app-tc-026
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 403
+  then:
+    error: true
+- id: TC-027
+  title: 'refusal as an HTML page: internal error'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config/6-choice#otherwise
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-027
+      Idempotency-Key: app-tc-027
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-027
+      Idempotency-Key: app-tc-027
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 403
+      headers:
+        Content-Type: text/html
+      body: <html><body>Forbidden</body></html>
+  then:
+    error: true
+- id: TC-028
+  title: 'another success status: passed on as unexpected'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config/6-choice#otherwise
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-028
+      Idempotency-Key: app-tc-028
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-028
+      Idempotency-Key: app-tc-028
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 200
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: 150
+          currency: BRL
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+  then:
+    status: 200
+    body:
+      code: UNEXPECTED
+      message: Não foi possível concluir sua inscrição agora. Tente de novo em instantes.
+      correlationId: corr-tc-028
+    headers:
+      X-Correlation-ID: corr-tc-028
+- id: TC-029
+  title: 'enrolled, but the amount is missing: internal error'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config#nominal
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-029
+      Idempotency-Key: app-tc-029
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-029
+      Idempotency-Key: app-tc-029
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-030
+  title: 'enrolled, but the amount is null: internal error'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config#nominal
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-030
+      Idempotency-Key: app-tc-030
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-030
+      Idempotency-Key: app-tc-030
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: null
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+  then:
+    error: true
+- id: TC-031
+  title: 'enrolled, but the answer is empty: internal error'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config#nominal
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-031
+      Idempotency-Key: app-tc-031
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-031
+      Idempotency-Key: app-tc-031
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+  then:
+    error: true
+- id: TC-032
+  title: 'enrolled, but the answer is cut: internal error'
+  covers:
+  - post:\me\enrollments:application\json:student-app-xapi-config#nominal
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-032
+      Idempotency-Key: app-tc-032
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-032
+      Idempotency-Key: app-tc-032
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      headers:
+        Content-Type: application/json
+      body: '{"id": "rsv-9f2a", "amo'
+  then:
+    error: true
+- id: TC-033
+  title: 'Process API answers 500: not repeated'
+  covers:
+  - 'call-enrollment-papi/2-choice#when 1: #[attributes.statusCode >= 500]'
+  - call-enrollment-papi/2-choice/1-when/1-raise-error!PROCESS:UNAVAILABLE
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-033
+      Idempotency-Key: app-tc-033
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-033
+      Idempotency-Key: app-tc-033
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 500
+      body:
+        code: X
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-034
+  title: 'Process API answers 503: not repeated'
+  covers:
+  - 'call-enrollment-papi/2-choice#when 1: #[attributes.statusCode >= 500]'
+  - call-enrollment-papi/2-choice/1-when/1-raise-error!PROCESS:UNAVAILABLE
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-034
+      Idempotency-Key: app-tc-034
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-034
+      Idempotency-Key: app-tc-034
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 503
+      body:
+        code: X
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-035
+  title: 'too slow, then the enrolment: same key'
+  covers:
+  - call-enrollment-papi/1-until-successful/1-request!HTTP:TIMEOUT
+  - call-enrollment-papi/1-until-successful#success after a failure
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-035
+      Idempotency-Key: app-tc-035
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-035
+      Idempotency-Key: app-tc-035
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: 150
+          currency: BRL
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+      delay: 2400
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-035
+      Idempotency-Key: app-tc-035
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: 150
+          currency: BRL
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+  then:
+    status: 201
+    body:
+      enrollmentId: rsv-9f2a
+      headline: Inscrição confirmada!
+      classTitle: Vinyasa Iniciante
+      classStartsAt: '2026-11-21T07:00:00-03:00'
+      amountLabel: R$ 150,00
+      receiptPending: false
+    headers:
+      X-Correlation-ID: corr-tc-035
+- id: TC-036
+  title: 'too slow twice: unavailable'
+  covers:
+  - call-enrollment-papi/1-until-successful/1-request!HTTP:TIMEOUT
+  - call-enrollment-papi/1-until-successful#retries exhausted
+  - call-enrollment-papi/1-until-successful!MULE:RETRY_EXHAUSTED
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-036
+      Idempotency-Key: app-tc-036
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-036
+      Idempotency-Key: app-tc-036
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    times: 2
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: 150
+          currency: BRL
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+      delay: 2400
+  - server: papi
+    noCall: true
+    wait: 1500
+  then:
+    error: true
+- id: TC-037
+  title: 'too slow, then class full: given as final although the first attempt may have succeeded'
+  covers:
+  - call-enrollment-papi/1-until-successful/1-request!HTTP:TIMEOUT
+  - post:\me\enrollments:application\json:student-app-xapi-config/6-choice#otherwise
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-037
+      Idempotency-Key: app-tc-037
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-037
+      Idempotency-Key: app-tc-037
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: 150
+          currency: BRL
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+      delay: 2400
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-037
+      Idempotency-Key: app-tc-037
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 409
+      body:
+        code: CLASS_FULL
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    status: 409
+    body:
+      code: CLASS_FULL
+      message: Esta aula lotou. Que tal outro horário?
+      correlationId: corr-tc-037
+    headers:
+      X-Correlation-ID: corr-tc-037
+- id: TC-038
+  title: 'too slow, then class started: given as final although the first attempt may have succeeded'
+  covers:
+  - call-enrollment-papi/1-until-successful/1-request!HTTP:TIMEOUT
+  - post:\me\enrollments:application\json:student-app-xapi-config/6-choice#otherwise
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-038
+      Idempotency-Key: app-tc-038
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-038
+      Idempotency-Key: app-tc-038
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classInfo:
+          id: cls-101
+          title: Vinyasa Iniciante
+          startsAt: '2026-11-21T07:00:00-03:00'
+        amount:
+          value: 150
+          currency: BRL
+        charge:
+          id: pay-7c1d
+          status: APPROVED
+        erpSync:
+          status: SYNCED
+      delay: 2400
+  - server: papi
+    method: POST
+    path: /api/enrollments
+    headers:
+      client_id: student-app-xapi-local
+      client_secret: ce-test-papi-clientSecret
+      X-Correlation-ID: corr-tc-038
+      Idempotency-Key: app-tc-038
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+    respond:
+      status: 422
+      body:
+        code: CLASS_ALREADY_STARTED
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    status: 422
+    body:
+      code: CLASS_ALREADY_STARTED
+      message: Esta aula já começou. Escolha um próximo horário.
+      correlationId: corr-tc-038
+    headers:
+      X-Correlation-ID: corr-tc-038
+- id: TC-039
+  title: Process API unreachable
+  covers:
+  - call-enrollment-papi/1-until-successful/1-request!HTTP:CONNECTIVITY
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-039
+      Idempotency-Key: app-tc-039
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    down: true
+  then:
+    error: true
+- id: TC-040
+  title: class missing
+  covers:
+  - contract:POST /me/enrollments invalid body
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-040
+      Idempotency-Key: app-tc-040
+      X-Student-Id: stu-001
+    body:
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-041
+  title: class in another format
+  covers:
+  - contract:POST /me/enrollments invalid body
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-041
+      Idempotency-Key: app-tc-041
+      X-Student-Id: stu-001
+    body:
+      classId: CLS 1
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-042
+  title: token too short
+  covers:
+  - contract:POST /me/enrollments invalid body
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-042
+      Idempotency-Key: app-tc-042
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok
+  backend:
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-043
+  title: null token
+  covers:
+  - contract:POST /me/enrollments invalid body
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-043
+      Idempotency-Key: app-tc-043
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: null
+  backend:
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-044
+  title: 'student given in the body: refused'
+  covers:
+  - contract:POST /me/enrollments invalid body
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-044
+      Idempotency-Key: app-tc-044
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+      studentId: stu-002
+  backend:
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-045
+  title: body that is not JSON
+  covers:
+  - contract:POST /me/enrollments invalid body
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-045
+      Idempotency-Key: app-tc-045
+      X-Student-Id: stu-001
+    body: '{"classId": '
+  backend:
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-046
+  title: 'idempotency key missing: nobody is charged'
+  covers:
+  - contract:POST /me/enrollments without Idempotency-Key
+  - contract:POST /me/enrollments without Idempotency-Key
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-046
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-047
+  title: idempotency key of 49 characters
+  covers:
+  - contract:POST /me/enrollments invalid body
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-047
+      Idempotency-Key: kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-048
+  title: student missing
+  covers:
+  - contract:POST /me/enrollments without X-Student-Id
+  - contract:POST /me/enrollments without X-Student-Id
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-048
+      Idempotency-Key: app-tc-048
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-049
+  title: student in another format
+  covers:
+  - contract:POST /me/enrollments invalid body
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-049
+      Idempotency-Key: app-tc-049
+      X-Student-Id: admin
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-050
+  title: correlation identifier too short
+  covers:
+  - contract:POST /me/enrollments invalid body
+  when:
+    method: POST
+    path: /api/me/enrollments
+    headers:
+      X-Correlation-ID: short
+      Idempotency-Key: app-tc-050
+      X-Student-Id: stu-001
+    body:
+      classId: cls-101
+      cardToken: tok-test-0001
+  backend:
+  - server: papi
+    noCall: true
+    wait: 700
+  then:
+    error: true
+waived:
+- id: call-enrollment-papi/1-until-successful/1-request!HTTP:BAD_REQUEST
+  reason: 'the response validator accepts 200..599: no status raises an HTTP error, they are tested through the choices that follow'

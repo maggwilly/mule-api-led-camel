@@ -1,0 +1,76 @@
+name: TC-023
+description: 'unknown refusal: general text, code kept'
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      POST:
+        path: "/api/me/enrollments"
+        contentType: application/json
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-023"
+        - name: Idempotency-Key
+          value: "app-tc-023"
+        - name: X-Student-Id
+          value: "stu-001"
+        body:
+          data: |-
+            {
+              "classId": "cls-101",
+              "cardToken": "tok-test-0001"
+            }
+- http:
+    server: papi
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/api/enrollments"
+        headers:
+        - name: client_id
+          value: "student-app-xapi-local"
+        - name: client_secret
+          value: "ce-test-papi-clientSecret"
+        - name: X-Correlation-ID
+          value: "corr-tc-023"
+        - name: Idempotency-Key
+          value: "app-tc-023"
+        body:
+          data: |-
+            {
+              "studentId": "stu-001",
+              "classId": "cls-101",
+              "paymentMethod": {
+                "type": "CARD_TOKEN",
+                "token": "tok-test-0001"
+              }
+            }
+- http:
+    server: papi
+    sendResponse:
+      response:
+        status: '404'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "code": "STUDENT_NOT_FOUND",
+              "correlationId": "corr-upstream"
+            }
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '404'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-023"
+        body:
+          data: |-
+            {
+              "code": "STUDENT_NOT_FOUND",
+              "message": "Não foi possível concluir sua inscrição agora. Tente de novo em instantes.",
+              "correlationId": "corr-upstream"
+            }

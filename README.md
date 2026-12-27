@@ -1,6 +1,6 @@
-# Four Mule applications, migrated to Apache Camel
+# Five Mule applications, migrated to Apache Camel
 
-Camel version of four applications of [JohnnyMatteus/mule-api-led](https://github.com/JohnnyMatteus/mule-api-led), a public example of API-led architecture in Mule 4 where a student enrols in a paid class. They were migrated with [m2c](https://github.com/maggwilly/mule-to-camel), a bench that runs the same tests on Mule and on Camel. All systems and all data are fictitious.
+Camel version of the five applications of [JohnnyMatteus/mule-api-led](https://github.com/JohnnyMatteus/mule-api-led), a public example of API-led architecture in Mule 4 where a student enrols in a paid class. They were migrated with [m2c](https://github.com/maggwilly/mule-to-camel), a bench that runs the same tests on Mule and on Camel. All systems and all data are fictitious.
 
 The starting point is commit [`6c24874`](https://github.com/JohnnyMatteus/mule-api-led/tree/6c248749b877d9daafcbfe4f7487170e6d779743) of the Mule repository.
 
@@ -10,8 +10,7 @@ The starting point is commit [`6c24874`](https://github.com/JohnnyMatteus/mule-a
 | `payments-sapi` | charges, in cents, with an idempotency key | [source](https://github.com/JohnnyMatteus/mule-api-led/tree/main/apps/payments-sapi) | [`apps/payments-sapi`](apps/payments-sapi) | 57 | 6 |
 | `finerp-sapi` | receivables of the ERP | [source](https://github.com/JohnnyMatteus/mule-api-led/tree/main/apps/finerp-sapi) | [`apps/finerp-sapi`](apps/finerp-sapi) | 45 | 6 |
 | `enrollment-papi` | the paid enrolment, which calls the three others | [source](https://github.com/JohnnyMatteus/mule-api-led/tree/main/apps/enrollment-papi) | [`apps/enrollment-papi`](apps/enrollment-papi) | 41 | 17 |
-
-The Mule repository has a fifth application, `student-app-xapi`, which is not here.
+| `student-app-xapi` | the screen of the mobile app, which calls `enrollment-papi` | [source](https://github.com/JohnnyMatteus/mule-api-led/tree/main/apps/student-app-xapi) | [`apps/student-app-xapi`](apps/student-app-xapi) | 50 | 4 |
 
 ## Contents
 
@@ -20,7 +19,7 @@ The Mule repository has a fifth application, `student-app-xapi`, which is not he
 | `apps/<application>/` | the Camel project on Quarkus, with YAML routes and JSONata transformations. `REPORT.md` gives the result and the known differences, `TRACE.md` tells which route replaces each Mule flow |
 | `proof/<application>/` | the test cases, the Citrus tests, the contract, and `baseline/LOCK`, which holds the hash of each file frozen after two green runs on Mule |
 
-Read `REPORT.md` before reusing an application. Three of them keep answers of the original that can mislead a caller about a payment or a reservation, and `enrollment-papi` fixes a defect that the Mule source still has.
+Read `REPORT.md` before reusing an application. Most of them keep answers of the original that can mislead a caller about a payment or a reservation, and `enrollment-papi` fixes a defect that the Mule source still has. `student-app-xapi` trusts the `X-Student-Id` header, as in Mule, so it must only be reachable through a gateway that sets this header.
 
 ## Build and start
 
@@ -31,7 +30,7 @@ mvn -f apps/studio-sapi/pom.xml package
 STUDIO_APIKEY=any java -jar apps/studio-sapi/target/quarkus-app/quarkus-run.jar
 ```
 
-The application listens on port 8083 and calls a studio system on `localhost:9090`, which you have to provide. The mandatory secret of the others is `PROCESSOR_APIKEY`, `FINERP_PASSWORD` or `SAPI_CLIENTSECRET`.
+The application listens on port 8083 and calls a studio system on `localhost:9090`, which you have to provide. The mandatory secret of the others is `PROCESSOR_APIKEY`, `FINERP_PASSWORD`, `SAPI_CLIENTSECRET` or `PAPI_CLIENTSECRET`.
 
 ## Run the frozen tests again
 

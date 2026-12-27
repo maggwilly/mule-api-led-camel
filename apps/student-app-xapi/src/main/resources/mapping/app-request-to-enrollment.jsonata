@@ -1,0 +1,9 @@
+/* Input: {payload: request of the app, vars: {studentId}}. The student comes from the gateway header, never from the body. */
+(
+  $nn := function($v){ $exists($v) ? $v : null };
+  {
+    'studentId': $nn(vars.studentId),
+    'classId': $nn(payload.classId),
+    'paymentMethod': { 'type': 'CARD_TOKEN', 'token': $nn(payload.cardToken) }
+  }
+)

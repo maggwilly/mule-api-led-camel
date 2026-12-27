@@ -1,0 +1,83 @@
+name: TC-020
+description: 'refusal STUDENT_INACTIVE: text for the student'
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      POST:
+        path: "/api/me/enrollments"
+        contentType: application/json
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-020"
+        - name: Idempotency-Key
+          value: "app-tc-020"
+        - name: X-Student-Id
+          value: "stu-001"
+        body:
+          data: |-
+            {
+              "classId": "cls-101",
+              "cardToken": "tok-test-0001"
+            }
+- http:
+    server: papi
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/api/enrollments"
+        headers:
+        - name: client_id
+          value: "student-app-xapi-local"
+        - name: client_secret
+          value: "ce-test-papi-clientSecret"
+        - name: X-Correlation-ID
+          value: "corr-tc-020"
+        - name: Idempotency-Key
+          value: "app-tc-020"
+        body:
+          data: |-
+            {
+              "studentId": "stu-001",
+              "classId": "cls-101",
+              "paymentMethod": {
+                "type": "CARD_TOKEN",
+                "token": "tok-test-0001"
+              }
+            }
+- http:
+    server: papi
+    sendResponse:
+      response:
+        status: '422'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "code": "STUDENT_INACTIVE",
+              "message": "internal",
+              "correlationId": "corr-upstream",
+              "details": [
+                "x"
+              ]
+            }
+- expectTimeout:
+    endpoint: papi
+    wait: 700
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '422'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-020"
+        body:
+          data: |-
+            {
+              "code": "STUDENT_INACTIVE",
+              "message": "Seu cadastro está inativo. Fale com a recepção do estúdio.",
+              "correlationId": "corr-upstream"
+            }

@@ -1,0 +1,86 @@
+- routeConfiguration:
+    description: What the app gets when an enrolment cannot be answered. Invalid requests never come here, the contract refuses them first.
+    onException:
+    - onException:
+        id: on-no-answer
+        description: Timeout or refused connection. The call is repeated with the same Idempotency-Key, so nobody is charged twice.
+        exception:
+        - java.net.SocketException
+        - java.net.SocketTimeoutException
+        - java.net.UnknownHostException
+        - org.apache.hc.core5.http.NoHttpResponseException
+        redeliveryPolicy:
+          maximumRedeliveries: '{{retry.maxRetries}}'
+          redeliveryDelay: '{{retry.intervalMs}}'
+        handled:
+          constant:
+            expression: 'true'
+        steps:
+        - to:
+            id: no-answer-to-unavailable
+            uri: direct:unavailable
+    - onException:
+        id: on-process-api-failure
+        description: Answer from 500 up. Not repeated.
+        exception:
+        - org.apache.camel.http.base.HttpOperationFailedException
+        handled:
+          constant:
+            expression: 'true'
+        steps:
+        - to:
+            id: failure-to-unavailable
+            uri: direct:unavailable
+    - onException:
+        id: on-any-error
+        exception:
+        - java.lang.Exception
+        handled:
+          constant:
+            expression: 'true'
+        steps:
+        - log:
+            id: log-internal-error
+            loggingLevel: ERROR
+            logName: '{{log.name}}'
+            message: 'request.failed ${exception.stacktrace}'
+        - setBody:
+            id: internal-error-body
+            expression:
+              simple:
+                expression: '{"code":"INTERNAL_ERROR","message":"Algo deu errado do nosso lado. Tente de novo em instantes.","correlationId":${variable.correlationJson}}'
+        - setVariable:
+            id: internal-error-status
+            name: httpStatus
+            expression:
+              constant:
+                expression: '500'
+        - to:
+            id: reply-internal-error
+            uri: direct:reply
+- route:
+    id: unavailable
+    description: The Process API cannot be reached or fails.
+    from:
+      id: from-unavailable
+      uri: direct:unavailable
+      steps:
+      - log:
+          id: log-unavailable
+          loggingLevel: ERROR
+          logName: '{{log.name}}'
+          message: 'request.failed ${exception.message}'
+      - setBody:
+          id: unavailable-body
+          expression:
+            simple:
+              expression: '{"code":"TEMPORARILY_UNAVAILABLE","message":"Estamos com instabilidade. Tente de novo em instantes; você não será cobrado duas vezes.","correlationId":${variable.correlationJson}}'
+      - setVariable:
+          id: unavailable-status
+          name: httpStatus
+          expression:
+            constant:
+              expression: '503'
+      - to:
+          id: reply-unavailable
+          uri: direct:reply

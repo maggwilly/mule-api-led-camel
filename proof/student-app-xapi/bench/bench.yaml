@@ -1,0 +1,4 @@
+port: 8081
+env: local
+mule: {papi.timeoutMs: 2000}
+camel: {PAPI_TIMEOUTMS: 2000, PAPI_CLIENTSECRET: ce-test-papi-clientSecret}

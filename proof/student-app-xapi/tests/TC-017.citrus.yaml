@@ -1,0 +1,83 @@
+name: TC-017
+description: 'refusal CLASS_NOT_FOUND: text for the student'
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      POST:
+        path: "/api/me/enrollments"
+        contentType: application/json
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-017"
+        - name: Idempotency-Key
+          value: "app-tc-017"
+        - name: X-Student-Id
+          value: "stu-001"
+        body:
+          data: |-
+            {
+              "classId": "cls-101",
+              "cardToken": "tok-test-0001"
+            }
+- http:
+    server: papi
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/api/enrollments"
+        headers:
+        - name: client_id
+          value: "student-app-xapi-local"
+        - name: client_secret
+          value: "ce-test-papi-clientSecret"
+        - name: X-Correlation-ID
+          value: "corr-tc-017"
+        - name: Idempotency-Key
+          value: "app-tc-017"
+        body:
+          data: |-
+            {
+              "studentId": "stu-001",
+              "classId": "cls-101",
+              "paymentMethod": {
+                "type": "CARD_TOKEN",
+                "token": "tok-test-0001"
+              }
+            }
+- http:
+    server: papi
+    sendResponse:
+      response:
+        status: '404'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "code": "CLASS_NOT_FOUND",
+              "message": "internal",
+              "correlationId": "corr-upstream",
+              "details": [
+                "x"
+              ]
+            }
+- expectTimeout:
+    endpoint: papi
+    wait: 700
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '404'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-017"
+        body:
+          data: |-
+            {
+              "code": "CLASS_NOT_FOUND",
+              "message": "Não encontramos esta aula. Atualize a agenda e tente de novo.",
+              "correlationId": "corr-upstream"
+            }

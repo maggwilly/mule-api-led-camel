@@ -1,0 +1,14 @@
+/* Enrolment of the Process API to what the confirmation screen shows. receiptPending: the receipt is not issued yet. */
+(
+  $nn := function($v){ $exists($v) ? $v : null };
+  $need := function($v, $name){ $exists($v) and $v != null ? $v : $error($name & ' is missing') };  /* DataWeave fails on it, JSONata would go on */
+  $num := function($v){ $type($v) = 'number' ? $v : $type($v) = 'string' and $contains($v, /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/) ? $number($v) : $error('amount.value is not a number') };  /* DataWeave converts a number given as text */
+  {
+    'enrollmentId': $nn(id),
+    'headline': 'Inscrição confirmada!',
+    'classTitle': $nn(classInfo.title),
+    'classStartsAt': $nn(classInfo.startsAt),
+    'amountLabel': 'R$ ' & $dwFormat($num($need(amount.value, 'amount.value')), '#,##0.00', 'de'),  /* 1.250,50 */
+    'receiptPending': $not($exists(erpSync.status) and erpSync.status = 'SYNCED')
+  }
+)

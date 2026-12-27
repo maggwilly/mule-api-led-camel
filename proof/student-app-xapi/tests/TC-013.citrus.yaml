@@ -1,0 +1,94 @@
+name: TC-013
+description: title with accents, quotes and emoji
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      POST:
+        path: "/api/me/enrollments"
+        contentType: application/json
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-013"
+        - name: Idempotency-Key
+          value: "app-tc-013"
+        - name: X-Student-Id
+          value: "stu-001"
+        body:
+          data: |-
+            {
+              "classId": "cls-101",
+              "cardToken": "tok-test-0001"
+            }
+- http:
+    server: papi
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/api/enrollments"
+        headers:
+        - name: client_id
+          value: "student-app-xapi-local"
+        - name: client_secret
+          value: "ce-test-papi-clientSecret"
+        - name: X-Correlation-ID
+          value: "corr-tc-013"
+        - name: Idempotency-Key
+          value: "app-tc-013"
+        body:
+          data: |-
+            {
+              "studentId": "stu-001",
+              "classId": "cls-101",
+              "paymentMethod": {
+                "type": "CARD_TOKEN",
+                "token": "tok-test-0001"
+              }
+            }
+- http:
+    server: papi
+    sendResponse:
+      response:
+        status: '201'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "id": "rsv-9f2a",
+              "studentId": "stu-001",
+              "classInfo": {
+                "title": " \"Yoga\" à noite 🧘 ",
+                "startsAt": "2026-12-31T23:30:00Z"
+              },
+              "amount": {
+                "value": 150,
+                "currency": "BRL"
+              },
+              "charge": {
+                "id": "pay-7c1d",
+                "status": "APPROVED"
+              },
+              "erpSync": {
+                "status": "SYNCED"
+              }
+            }
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '201'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-013"
+        body:
+          data: |-
+            {
+              "enrollmentId": "rsv-9f2a",
+              "headline": "Inscrição confirmada!",
+              "classTitle": " \"Yoga\" à noite 🧘 ",
+              "classStartsAt": "2026-12-31T23:30:00Z",
+              "amountLabel": "R$ 150,00",
+              "receiptPending": false
+            }

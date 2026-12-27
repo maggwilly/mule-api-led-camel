@@ -1,0 +1,36 @@
+- route:
+    id: reply
+    description: Writes the HTTP answer from the httpStatus variable and the body. Headers received from the caller or the Process API do not leave.
+    from:
+      id: from-reply
+      uri: direct:reply
+      steps:
+      - removeHeaders:
+          id: drop-all-headers
+          pattern: '*'
+      - setHeader:
+          id: answer-http-status
+          name: CamelHttpResponseCode
+          expression:
+            simple:
+              expression: ${variable.httpStatus}
+      - choice:
+          id: has-answer-body
+          when:
+          - id: when-answer-body
+            expression:
+              simple:
+                expression: ${body} != null
+            steps:
+            - setHeader:
+                id: answer-content-type
+                name: Content-Type
+                expression:
+                  constant:
+                    expression: application/json; charset=UTF-8
+      - setHeader:
+          id: answer-correlation-id
+          name: X-Correlation-ID
+          expression:
+            simple:
+              expression: ${variable.correlationId}

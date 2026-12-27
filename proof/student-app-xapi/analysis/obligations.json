@@ -1,0 +1,117 @@
+[
+  {
+    "id": "call-enrollment-papi/1-until-successful#success after a failure",
+    "kind": "retry",
+    "at": "src/main/mule/enrollment-papi-client.xml:16",
+    "what": "success after a failure"
+  },
+  {
+    "id": "call-enrollment-papi/1-until-successful#retries exhausted",
+    "kind": "retry",
+    "at": "src/main/mule/enrollment-papi-client.xml:16",
+    "what": "retries exhausted"
+  },
+  {
+    "id": "call-enrollment-papi/2-choice#when 1: #[attributes.statusCode >= 500]",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-papi-client.xml:24",
+    "what": "when 1: #[attributes.statusCode >= 500]"
+  },
+  {
+    "id": "call-enrollment-papi/2-choice#no condition is true",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-papi-client.xml:24",
+    "what": "no condition is true"
+  },
+  {
+    "id": "post:\\me\\enrollments:application\\json:student-app-xapi-config/6-choice#when 1: #[vars.upstreamStatus == 201]",
+    "kind": "choice",
+    "at": "src/main/mule/student-app-xapi.xml:41",
+    "what": "when 1: #[vars.upstreamStatus == 201]"
+  },
+  {
+    "id": "post:\\me\\enrollments:application\\json:student-app-xapi-config/6-choice#otherwise",
+    "kind": "choice",
+    "at": "src/main/mule/student-app-xapi.xml:41",
+    "what": "otherwise"
+  },
+  {
+    "id": "call-enrollment-papi/1-until-successful!MULE:RETRY_EXHAUSTED",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-papi-client.xml:16",
+    "what": "MULE:RETRY_EXHAUSTED"
+  },
+  {
+    "id": "call-enrollment-papi/1-until-successful/1-request!HTTP:CONNECTIVITY",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-papi-client.xml:17",
+    "what": "HTTP:CONNECTIVITY"
+  },
+  {
+    "id": "call-enrollment-papi/1-until-successful/1-request!HTTP:TIMEOUT",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-papi-client.xml:17",
+    "what": "HTTP:TIMEOUT"
+  },
+  {
+    "id": "call-enrollment-papi/1-until-successful/1-request!HTTP:BAD_REQUEST",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-papi-client.xml:17",
+    "what": "HTTP:BAD_REQUEST or another one with the same handling (11)",
+    "types": [
+      "HTTP:BAD_REQUEST",
+      "HTTP:UNAUTHORIZED",
+      "HTTP:FORBIDDEN",
+      "HTTP:NOT_FOUND",
+      "HTTP:METHOD_NOT_ALLOWED",
+      "HTTP:NOT_ACCEPTABLE",
+      "HTTP:UNSUPPORTED_MEDIA_TYPE",
+      "HTTP:TOO_MANY_REQUESTS",
+      "HTTP:INTERNAL_SERVER_ERROR",
+      "HTTP:SERVICE_UNAVAILABLE",
+      "HTTP:PARSING"
+    ]
+  },
+  {
+    "id": "call-enrollment-papi/2-choice/1-when/1-raise-error!PROCESS:UNAVAILABLE",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-papi-client.xml:26",
+    "what": "PROCESS:UNAVAILABLE"
+  },
+  {
+    "id": "student-app-xapi-main#nominal",
+    "kind": "nominal",
+    "at": "src/main/mule/student-app-xapi.xml:15",
+    "what": "successful call"
+  },
+  {
+    "id": "post:\\me\\enrollments:application\\json:student-app-xapi-config#nominal",
+    "kind": "nominal",
+    "at": "src/main/mule/student-app-xapi.xml:30",
+    "what": "successful call"
+  },
+  {
+    "id": "contract:POST /me/enrollments 201",
+    "kind": "contract",
+    "at": "work\\student-app-xapi\\contract\\openapi.yaml",
+    "what": "response 201"
+  },
+  {
+    "id": "contract:POST /me/enrollments without Idempotency-Key",
+    "kind": "contract",
+    "at": "work\\student-app-xapi\\contract\\openapi.yaml",
+    "what": "header Idempotency-Key missing"
+  },
+  {
+    "id": "contract:POST /me/enrollments without X-Student-Id",
+    "kind": "contract",
+    "at": "work\\student-app-xapi\\contract\\openapi.yaml",
+    "what": "header X-Student-Id missing"
+  },
+  {
+    "id": "contract:POST /me/enrollments invalid body",
+    "kind": "contract",
+    "at": "work\\student-app-xapi\\contract\\openapi.yaml",
+    "what": "body that violates the schema"
+  }
+]

@@ -1,0 +1,95 @@
+name: TC-009
+description: 'amount 0.125: R$ 0,13'
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      POST:
+        path: "/api/me/enrollments"
+        contentType: application/json
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-009"
+        - name: Idempotency-Key
+          value: "app-tc-009"
+        - name: X-Student-Id
+          value: "stu-001"
+        body:
+          data: |-
+            {
+              "classId": "cls-101",
+              "cardToken": "tok-test-0001"
+            }
+- http:
+    server: papi
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/api/enrollments"
+        headers:
+        - name: client_id
+          value: "student-app-xapi-local"
+        - name: client_secret
+          value: "ce-test-papi-clientSecret"
+        - name: X-Correlation-ID
+          value: "corr-tc-009"
+        - name: Idempotency-Key
+          value: "app-tc-009"
+        body:
+          data: |-
+            {
+              "studentId": "stu-001",
+              "classId": "cls-101",
+              "paymentMethod": {
+                "type": "CARD_TOKEN",
+                "token": "tok-test-0001"
+              }
+            }
+- http:
+    server: papi
+    sendResponse:
+      response:
+        status: '201'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "id": "rsv-9f2a",
+              "studentId": "stu-001",
+              "classInfo": {
+                "id": "cls-101",
+                "title": "Vinyasa Iniciante",
+                "startsAt": "2026-11-21T07:00:00-03:00"
+              },
+              "amount": {
+                "value": 0.125,
+                "currency": "BRL"
+              },
+              "charge": {
+                "id": "pay-7c1d",
+                "status": "APPROVED"
+              },
+              "erpSync": {
+                "status": "SYNCED"
+              }
+            }
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '201'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-009"
+        body:
+          data: |-
+            {
+              "enrollmentId": "rsv-9f2a",
+              "headline": "Inscrição confirmada!",
+              "classTitle": "Vinyasa Iniciante",
+              "classStartsAt": "2026-11-21T07:00:00-03:00",
+              "amountLabel": "R$ 0,13",
+              "receiptPending": false
+            }

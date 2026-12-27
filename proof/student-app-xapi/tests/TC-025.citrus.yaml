@@ -1,0 +1,70 @@
+name: TC-025
+description: 'too many calls: passed on, not repeated'
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      POST:
+        path: "/api/me/enrollments"
+        contentType: application/json
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-025"
+        - name: Idempotency-Key
+          value: "app-tc-025"
+        - name: X-Student-Id
+          value: "stu-001"
+        body:
+          data: |-
+            {
+              "classId": "cls-101",
+              "cardToken": "tok-test-0001"
+            }
+- http:
+    server: papi
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/api/enrollments"
+        headers:
+        - name: client_id
+          value: "student-app-xapi-local"
+        - name: client_secret
+          value: "ce-test-papi-clientSecret"
+        - name: X-Correlation-ID
+          value: "corr-tc-025"
+        - name: Idempotency-Key
+          value: "app-tc-025"
+        body:
+          data: |-
+            {
+              "studentId": "stu-001",
+              "classId": "cls-101",
+              "paymentMethod": {
+                "type": "CARD_TOKEN",
+                "token": "tok-test-0001"
+              }
+            }
+- http:
+    server: papi
+    sendResponse:
+      response:
+        status: '429'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "error": "quota"
+            }
+- expectTimeout:
+    endpoint: papi
+    wait: 700
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        headers:
+        - name: citrus_http_status_code
+          value: "@matches('[45][0-9][0-9]')@"

@@ -1,0 +1,24 @@
+/* Input: {payload: answer of the Process API, correlationId}. Refusal of the Process API to a text ready for the student; the code is kept.
+   An answer that is a text (HTML page) fails, as in DataWeave. */
+(
+  $texts := {
+    'CLASS_FULL': 'Esta aula lotou. Que tal outro horário?',
+    'CLASS_NOT_FOUND': 'Não encontramos esta aula. Atualize a agenda e tente de novo.',
+    'CLASS_ALREADY_STARTED': 'Esta aula já começou. Escolha um próximo horário.',
+    'PAYMENT_DECLINED': 'Pagamento não aprovado. Confira os dados do cartão ou use outro.',
+    'STUDENT_INACTIVE': 'Seu cadastro está inativo. Fale com a recepção do estúdio.',
+    'RESERVATION_EXPIRED': 'Sua reserva expirou durante o pagamento. O valor será estornado.'
+  };
+  $kind := $type(payload);
+  $kind = 'string' or $kind = 'boolean' ? $error('The answer of the Process API is a JSON ' & $kind) : (
+    $code := payload.code;
+    $has := $exists($code) and $code != null;
+    $text := $type($code) = 'string' ? $lookup($texts, $code);
+    $id := payload.correlationId;
+    {
+      'code': $has ? $code : 'UNEXPECTED',
+      'message': $exists($text) ? $text : 'Não foi possível concluir sua inscrição agora. Tente de novo em instantes.',
+      'correlationId': $exists($id) and $id != null ? $id : correlationId
+    }
+  )
+)

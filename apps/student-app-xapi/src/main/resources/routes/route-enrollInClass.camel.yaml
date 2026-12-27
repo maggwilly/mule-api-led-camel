@@ -1,0 +1,142 @@
+- route:
+    id: enrollInClass
+    description: Enrols the authenticated student in a class. No business rule, the request and the answer are only translated for the app.
+    from:
+      id: from-enrollInClass
+      uri: direct:enrollInClass
+      steps:
+      - setVariable:
+          id: keep-correlation-id
+          description: The one of the caller, or a new one.
+          name: correlationId
+          expression:
+            simple:
+              expression: '${header.X-Correlation-ID} ?: ${uuid}'
+      - setVariable:
+          id: correlation-id-for-the-bodies
+          description: Quoted and escaped, for the JSON of the refusals and errors.
+          name: correlationJson
+          expression:
+            simple:
+              expression: '${variable.correlationId} ~> ${replace(''\'',''\\'')} ~> ${replace(''&quot;'',''\&quot;'')} ~> ${quote()}'
+      - setProperty:
+          id: correlation-id-for-the-logs
+          name: correlationId
+          expression:
+            simple:
+              expression: ${variable.correlationId}
+      - setVariable:
+          id: keep-idempotency-key
+          name: idempotencyKey
+          expression:
+            simple:
+              expression: ${header.Idempotency-Key}
+      - convertBodyTo:
+          id: read-app-request
+          type: java.lang.String
+      - setBody:
+          id: app-request
+          description: The contract limits the identifier to letters, digits and a hyphen, so it needs no escaping.
+          expression:
+            simple:
+              expression: '{"payload":${body},"vars":{"studentId":"${header.X-Student-Id}"}}'
+      - to:
+          id: to-enrollment-request
+          uri: jsonata:mapping/app-request-to-enrollment.jsonata
+          parameters:
+            inputType: JsonString
+            outputType: JsonString
+      - removeHeaders:
+          id: drop-caller-headers
+          pattern: '*'
+      - setHeader:
+          id: papi-http-path
+          description: Joined to the base path with a single slash.
+          name: CamelHttpPath
+          expression:
+            constant:
+              expression: /enrollments
+      - setHeader:
+          id: papi-client-id
+          name: client_id
+          expression:
+            constant:
+              expression: '{{papi.clientId}}'
+      - setHeader:
+          id: papi-client-secret
+          name: client_secret
+          expression:
+            constant:
+              expression: '{{papi.clientSecret}}'
+      - setHeader:
+          id: papi-idempotency-key
+          name: Idempotency-Key
+          expression:
+            simple:
+              expression: ${variable.idempotencyKey}
+      - setHeader:
+          id: papi-correlation-id
+          name: X-Correlation-ID
+          expression:
+            simple:
+              expression: ${variable.correlationId}
+      - setHeader:
+          id: papi-content-type
+          name: Content-Type
+          expression:
+            constant:
+              expression: application/json; charset=UTF-8
+      - to:
+          id: call-enrollment-papi
+          description: From 200 to 499 the Process API has decided; from 500 up it has failed.
+          uri: '{{papi.protocol}}://{{papi.host}}:{{papi.port}}{{papi.basePath}}'
+          parameters:
+            httpMethod: POST
+            okStatusCodeRange: 200-499
+            responseTimeout: '{{papi.timeoutMs}}'
+      - setVariable:
+          id: keep-upstream-status
+          name: httpStatus
+          expression:
+            simple:
+              expression: ${header.CamelHttpResponseCode}
+      - convertBodyTo:
+          id: read-papi-answer
+          type: java.lang.String
+      - choice:
+          id: is-enrollment-confirmed
+          when:
+          - id: when-created
+            expression:
+              simple:
+                expression: ${variable.httpStatus} == 201
+            steps:
+            - to:
+                id: to-app-response
+                uri: jsonata:mapping/enrollment-to-app-response.jsonata
+                parameters:
+                  inputType: JsonString
+                  outputType: JsonString
+                  frameBinding: '#dw'
+          otherwise:
+            id: is-enrollment-confirmed-otherwise
+            description: Same status, with a text ready for the student.
+            steps:
+            - setBody:
+                id: refusal-to-translate
+                expression:
+                  simple:
+                    expression: '{"payload":${body},"correlationId":${variable.correlationJson}}'
+            - to:
+                id: to-app-error
+                uri: jsonata:mapping/process-error-to-app-error.jsonata
+                parameters:
+                  inputType: JsonString
+                  outputType: JsonString
+      - log:
+          id: log-answered
+          logName: '{{log.name}}'
+          message: app.enrollment.answered ${variable.httpStatus}
+      - to:
+          id: reply-to-app
+          uri: direct:reply
