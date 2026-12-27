@@ -1,0 +1,2144 @@
+port: 8084
+servers:
+  finerp:
+    port: 9090
+cases:
+- id: TC-001
+  title: 'receivable registered: accents removed, text cut, amount in cents'
+  covers:
+  - finerp-sapi-main#nominal
+  - post:\receivables:application\json:finerp-sapi-config#nominal
+  - call-finerp/2-choice#no condition is true
+  - contract:POST /receivables 201
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-001
+      Idempotency-Key: finerp-tc-001
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-001
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: '000'
+        MSG: OK
+        NR_DOCUMENTO: '000123'
+        ST_TITULO: A
+  then:
+    status: 201
+    body:
+      id: rcv-000123
+      reference: rsv-9f2a
+      status: OPEN
+      erpDocumentNumber: '000123'
+    headers:
+      X-Correlation-ID: corr-tc-001
+- id: TC-002
+  title: products cost centre, title already settled
+  covers:
+  - post:\receivables:application\json:finerp-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-002
+      Idempotency-Key: finerp-tc-002
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: PRODUCTS
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-002
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-PRODUTOS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: '000'
+        MSG: OK
+        NR_DOCUMENTO: '000123'
+        ST_TITULO: L
+  then:
+    status: 201
+    body:
+      id: rcv-000123
+      reference: rsv-9f2a
+      status: SETTLED
+      erpDocumentNumber: '000123'
+    headers:
+      X-Correlation-ID: corr-tc-002
+- id: TC-003
+  title: 'amounts: 19.99'
+  covers:
+  - post:\receivables:application\json:finerp-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-003
+      Idempotency-Key: finerp-tc-003
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 19.99
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-003
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: 000000000001999
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: '000'
+        MSG: OK
+        NR_DOCUMENTO: '000123'
+        ST_TITULO: A
+  then:
+    status: 201
+    body:
+      id: rcv-000123
+      reference: rsv-9f2a
+      status: OPEN
+      erpDocumentNumber: '000123'
+    headers:
+      X-Correlation-ID: corr-tc-003
+- id: TC-004
+  title: 'amounts: 0.07 and one cent of rounding noise'
+  covers:
+  - post:\receivables:application\json:finerp-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-004
+      Idempotency-Key: finerp-tc-004
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 0.07
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-004
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000000007'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: '000'
+        MSG: OK
+        NR_DOCUMENTO: '000123'
+        ST_TITULO: A
+  then:
+    status: 201
+    body:
+      id: rcv-000123
+      reference: rsv-9f2a
+      status: OPEN
+      erpDocumentNumber: '000123'
+    headers:
+      X-Correlation-ID: corr-tc-004
+- id: TC-005
+  title: 'amounts: one cent'
+  covers:
+  - post:\receivables:application\json:finerp-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-005
+      Idempotency-Key: finerp-tc-005
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 0.01
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-005
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000000001'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: '000'
+        MSG: OK
+        NR_DOCUMENTO: '000123'
+        ST_TITULO: A
+  then:
+    status: 201
+    body:
+      id: rcv-000123
+      reference: rsv-9f2a
+      status: OPEN
+      erpDocumentNumber: '000123'
+    headers:
+      X-Correlation-ID: corr-tc-005
+- id: TC-006
+  title: 'amounts: the largest the layout accepts'
+  covers:
+  - post:\receivables:application\json:finerp-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-006
+      Idempotency-Key: finerp-tc-006
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 1234567890123.45
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-006
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '123456789012345'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: '000'
+        MSG: OK
+        NR_DOCUMENTO: '000123'
+        ST_TITULO: A
+  then:
+    status: 201
+    body:
+      id: rcv-000123
+      reference: rsv-9f2a
+      status: OPEN
+      erpDocumentNumber: '000123'
+    headers:
+      X-Correlation-ID: corr-tc-006
+- id: TC-007
+  title: name longer than 40, capitals with accents, tabs and spaces around
+  covers:
+  - post:\receivables:application\json:finerp-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-007
+      Idempotency-Key: finerp-tc-007
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: "  JOÃO \t José da  SILVA Núñez Ações e Participações Ltda "
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-007
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: JOAO JOSE DA SILVA NUNEZ ACOES E PARTICI
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: '000'
+        MSG: OK
+        NR_DOCUMENTO: '000123'
+        ST_TITULO: A
+  then:
+    status: 201
+    body:
+      id: rcv-000123
+      reference: rsv-9f2a
+      status: OPEN
+      erpDocumentNumber: '000123'
+    headers:
+      X-Correlation-ID: corr-tc-007
+- id: TC-008
+  title: 'characters without a rule: ligature, sharp s, apostrophe, quotes, ampersand'
+  covers:
+  - post:\receivables:application\json:finerp-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-008
+      Idempotency-Key: finerp-tc-008
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: D'Ávila & Straße "Zé" æå
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-008
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: D'AVILA & STRASSE "ZE" ÆÅ
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: '000'
+        MSG: OK
+        NR_DOCUMENTO: '000123'
+        ST_TITULO: A
+  then:
+    status: 201
+    body:
+      id: rcv-000123
+      reference: rsv-9f2a
+      status: OPEN
+      erpDocumentNumber: '000123'
+    headers:
+      X-Correlation-ID: corr-tc-008
+- id: TC-009
+  title: emoji in a text that is cut
+  covers:
+  - post:\receivables:application\json:finerp-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-009
+      Idempotency-Key: finerp-tc-009
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: 🧘🧘🧘 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-009
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: 🧘🧘🧘 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: '000'
+        MSG: OK
+        NR_DOCUMENTO: '000123'
+        ST_TITULO: A
+  then:
+    status: 201
+    body:
+      id: rcv-000123
+      reference: rsv-9f2a
+      status: OPEN
+      erpDocumentNumber: '000123'
+    headers:
+      X-Correlation-ID: corr-tc-009
+- id: TC-010
+  title: description of 60 characters, the longest accepted
+  covers:
+  - post:\receivables:application\json:finerp-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-010
+      Idempotency-Key: finerp-tc-010
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: '123456789012345678901234567890123456789012345678901234567890'
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-010
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: '12345678901234567890123456789012345678901234567890'
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: '000'
+        MSG: OK
+        NR_DOCUMENTO: '000123'
+        ST_TITULO: A
+  then:
+    status: 201
+    body:
+      id: rcv-000123
+      reference: rsv-9f2a
+      status: OPEN
+      erpDocumentNumber: '000123'
+    headers:
+      X-Correlation-ID: corr-tc-010
+- id: TC-011
+  title: empty texts are sent empty
+  covers:
+  - post:\receivables:application\json:finerp-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-011
+      Idempotency-Key: finerp-tc-011
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: ''
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: '   '
+      paymentReference: ''
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-011
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ''
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: ''
+      NR_AUTORIZACAO_PGTO: ''
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: '000'
+        MSG: OK
+        NR_DOCUMENTO: '000123'
+        ST_TITULO: A
+  then:
+    status: 201
+    body:
+      id: rcv-000123
+      reference: rsv-9f2a
+      status: OPEN
+      erpDocumentNumber: '000123'
+    headers:
+      X-Correlation-ID: corr-tc-011
+- id: TC-012
+  title: leap day and end of year
+  covers:
+  - post:\receivables:application\json:finerp-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-012
+      Idempotency-Key: finerp-tc-012
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2028-02-29'
+      dueDate: '2028-12-31'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-012
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20280229'
+      DT_VENCIMENTO: '20281231'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: '000'
+        MSG: OK
+        NR_DOCUMENTO: '000123'
+        ST_TITULO: A
+  then:
+    status: 201
+    body:
+      id: rcv-000123
+      reference: rsv-9f2a
+      status: OPEN
+      erpDocumentNumber: '000123'
+    headers:
+      X-Correlation-ID: corr-tc-012
+- id: TC-013
+  title: 'title already registered: same answer as a creation'
+  covers:
+  - 'call-finerp/2-choice#when 3: #[payload.COD_RETORNO == ''E023'']'
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-013
+      Idempotency-Key: finerp-tc-013
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-013
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: E023
+        MSG: TITULO JA CADASTRADO
+        NR_DOCUMENTO: '000123'
+        ST_TITULO: L
+  then:
+    status: 201
+    body:
+      id: rcv-000123
+      reference: rsv-9f2a
+      status: SETTLED
+      erpDocumentNumber: '000123'
+    headers:
+      X-Correlation-ID: corr-tc-013
+- id: TC-014
+  title: 'answer without the state: open'
+  covers:
+  - post:\receivables:application\json:finerp-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-014
+      Idempotency-Key: finerp-tc-014
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-014
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: '000'
+        MSG: OK
+        NR_DOCUMENTO: '000123'
+  then:
+    status: 201
+    body:
+      id: rcv-000123
+      reference: rsv-9f2a
+      status: OPEN
+      erpDocumentNumber: '000123'
+    headers:
+      X-Correlation-ID: corr-tc-014
+- id: TC-015
+  title: document number sent as a number
+  covers:
+  - post:\receivables:application\json:finerp-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-015
+      Idempotency-Key: finerp-tc-015
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-015
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: '000'
+        MSG: OK
+        NR_DOCUMENTO: 123
+        ST_TITULO: A
+  then:
+    status: 201
+    body:
+      id: rcv-123
+      reference: rsv-9f2a
+      status: OPEN
+      erpDocumentNumber: 123
+    headers:
+      X-Correlation-ID: corr-tc-015
+- id: TC-016
+  title: 'registered without a document number: internal error'
+  covers:
+  - post:\receivables:application\json:finerp-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-016
+      Idempotency-Key: finerp-tc-016
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-016
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: '000'
+        MSG: OK
+  then:
+    error: true
+- id: TC-017
+  title: 'registered with a null document number: internal error'
+  covers:
+  - post:\receivables:application\json:finerp-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-017
+      Idempotency-Key: finerp-tc-017
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-017
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: '000'
+        MSG: OK
+        NR_DOCUMENTO: null
+        ST_TITULO: A
+  then:
+    error: true
+- id: TC-018
+  title: title refused by a business rule, although HTTP says 200
+  covers:
+  - 'call-finerp/2-choice#when 4: #[payload.COD_RETORNO != ''000'']'
+  - call-finerp/2-choice/4-when/1-raise-error!FINERP:REJECTED
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-018
+      Idempotency-Key: finerp-tc-018
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-018
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: E010
+        MSG: CLIENTE INVALIDO
+  then:
+    status: 422
+    body:
+      code: REJECTED_BY_ERP
+      message: O ERP rejeitou o título
+      correlationId: corr-tc-018
+      details:
+      - FinERP rejeitou o título por regra de negócio
+    headers:
+      X-Correlation-ID: corr-tc-018
+- id: TC-019
+  title: 'answer without a return code: refused'
+  covers:
+  - 'call-finerp/2-choice#when 4: #[payload.COD_RETORNO != ''000'']'
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-019
+      Idempotency-Key: finerp-tc-019
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-019
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        MSG: OK
+        NR_DOCUMENTO: '000123'
+  then:
+    status: 422
+    body:
+      code: REJECTED_BY_ERP
+      message: O ERP rejeitou o título
+      correlationId: corr-tc-019
+      details:
+      - FinERP rejeitou o título por regra de negócio
+    headers:
+      X-Correlation-ID: corr-tc-019
+- id: TC-020
+  title: 'return code sent as a number: refused'
+  covers:
+  - 'call-finerp/2-choice#when 4: #[payload.COD_RETORNO != ''000'']'
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-020
+      Idempotency-Key: finerp-tc-020
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-020
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: 0
+        MSG: OK
+        NR_DOCUMENTO: '000123'
+        ST_TITULO: A
+  then:
+    status: 422
+    body:
+      code: REJECTED_BY_ERP
+      message: O ERP rejeitou o título
+      correlationId: corr-tc-020
+      details:
+      - FinERP rejeitou o título por regra de negócio
+    headers:
+      X-Correlation-ID: corr-tc-020
+- id: TC-021
+  title: request refused by the ERP
+  covers:
+  - 'call-finerp/2-choice#when 2: #[attributes.statusCode >= 400]'
+  - call-finerp/2-choice/2-when/1-raise-error!FINERP:REJECTED
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-021
+      Idempotency-Key: finerp-tc-021
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-021
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 400
+      body:
+        MSG: x
+  then:
+    status: 422
+    body:
+      code: REJECTED_BY_ERP
+      message: O ERP rejeitou o título
+      correlationId: corr-tc-021
+      details:
+      - FinERP rejeitou a requisição
+    headers:
+      X-Correlation-ID: corr-tc-021
+- id: TC-022
+  title: 'ERP asks to slow down: not retried'
+  covers:
+  - 'call-finerp/2-choice#when 2: #[attributes.statusCode >= 400]'
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-022
+      Idempotency-Key: finerp-tc-022
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-022
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 429
+      body:
+        MSG: x
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    status: 422
+    body:
+      code: REJECTED_BY_ERP
+      message: O ERP rejeitou o título
+      correlationId: corr-tc-022
+      details:
+      - FinERP rejeitou a requisição
+    headers:
+      X-Correlation-ID: corr-tc-022
+- id: TC-023
+  title: 'credentials refused by the ERP (401): said without details'
+  covers:
+  - 'call-finerp/2-choice#when 1: #[[401, 403] contains attributes.statusCode]'
+  - call-finerp/2-choice/1-when/1-raise-error!FINERP:AUTH_FAILED
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-023
+      Idempotency-Key: finerp-tc-023
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-023
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 401
+      body:
+        MSG: x
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-024
+  title: 'credentials refused by the ERP (403): said without details'
+  covers:
+  - 'call-finerp/2-choice#when 1: #[[401, 403] contains attributes.statusCode]'
+  - call-finerp/2-choice/1-when/1-raise-error!FINERP:AUTH_FAILED
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-024
+      Idempotency-Key: finerp-tc-024
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-024
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 403
+      body:
+        MSG: x
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-025
+  title: one failure, then an answer
+  covers:
+  - call-finerp/1-until-successful#success after a failure
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-025
+      Idempotency-Key: finerp-tc-025
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-025
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 503
+      body:
+        MSG: x
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-025
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: '000'
+        MSG: OK
+        NR_DOCUMENTO: '000123'
+        ST_TITULO: A
+  then:
+    status: 201
+    body:
+      id: rcv-000123
+      reference: rsv-9f2a
+      status: OPEN
+      erpDocumentNumber: '000123'
+    headers:
+      X-Correlation-ID: corr-tc-025
+- id: TC-026
+  title: four attempts, then unavailable
+  covers:
+  - call-finerp/1-until-successful#retries exhausted
+  - call-finerp/1-until-successful!MULE:RETRY_EXHAUSTED
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-026
+      Idempotency-Key: finerp-tc-026
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-026
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    times: 4
+    respond:
+      status: 500
+      body:
+        MSG: x
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-027
+  title: ERP unreachable
+  covers:
+  - call-finerp/1-until-successful/1-request!HTTP:CONNECTIVITY
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-027
+      Idempotency-Key: finerp-tc-027
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    down: true
+  then:
+    error: true
+- id: TC-028
+  title: 'ERP too slow: the second attempt finds the title already registered'
+  covers:
+  - call-finerp/1-until-successful/1-request!HTTP:TIMEOUT
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-028
+      Idempotency-Key: finerp-tc-028
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-028
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: '000'
+        MSG: OK
+        NR_DOCUMENTO: '000123'
+        ST_TITULO: A
+      delay: 2400
+  - server: finerp
+    method: POST
+    path: /finerp/erp/v1/titulos
+    headers:
+      Authorization: Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA==
+      X-Correlation-ID: corr-tc-028
+    body:
+      CD_CLIENTE: '00011122233'
+      NM_CLIENTE: ANA EXEMPLO DA CONCEICAO
+      DS_EMAIL: ana@example.com
+      TP_TITULO: REC
+      VL_TITULO: '000000000015000'
+      DT_EMISSAO: '20261121'
+      DT_VENCIMENTO: '20261201'
+      NR_REFERENCIA_EXT: rsv-9f2a
+      CD_CENTRO_CUSTO: CC-AULAS
+      DS_HISTORICO: MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER
+      NR_AUTORIZACAO_PGTO: pay-7c1d
+    respond:
+      status: 200
+      body:
+        COD_RETORNO: E023
+        MSG: OK
+        NR_DOCUMENTO: '000123'
+        ST_TITULO: A
+  then:
+    status: 201
+    body:
+      id: rcv-000123
+      reference: rsv-9f2a
+      status: OPEN
+      erpDocumentNumber: '000123'
+    headers:
+      X-Correlation-ID: corr-tc-028
+- id: TC-029
+  title: required field missing
+  covers:
+  - contract:POST /receivables invalid body
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-029
+      Idempotency-Key: finerp-tc-029
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-030
+  title: unknown cost centre
+  covers:
+  - contract:POST /receivables invalid body
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-030
+      Idempotency-Key: finerp-tc-030
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: OTHER
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-031
+  title: currency not supported
+  covers:
+  - contract:POST /receivables invalid body
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-031
+      Idempotency-Key: finerp-tc-031
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: USD
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-032
+  title: amount of zero
+  covers:
+  - contract:POST /receivables invalid body
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-032
+      Idempotency-Key: finerp-tc-032
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 0
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-033
+  title: amount with three decimals
+  covers:
+  - contract:POST /receivables invalid body
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-033
+      Idempotency-Key: finerp-tc-033
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 1.255
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-034
+  title: amount sent as text
+  covers:
+  - contract:POST /receivables invalid body
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-034
+      Idempotency-Key: finerp-tc-034
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: '150'
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-035
+  title: document with punctuation
+  covers:
+  - contract:POST /receivables invalid body
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-035
+      Idempotency-Key: finerp-tc-035
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: 000.111.222-33
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-036
+  title: description of 61 characters
+  covers:
+  - contract:POST /receivables invalid body
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-036
+      Idempotency-Key: finerp-tc-036
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-037
+  title: unknown field
+  covers:
+  - contract:POST /receivables invalid body
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-037
+      Idempotency-Key: finerp-tc-037
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+      coupon: X
+  backend:
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-038
+  title: null name
+  covers:
+  - contract:POST /receivables invalid body
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-038
+      Idempotency-Key: finerp-tc-038
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: null
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-039
+  title: date that does not exist
+  covers:
+  - contract:POST /receivables invalid body
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-039
+      Idempotency-Key: finerp-tc-039
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-02-30'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-040
+  title: date in another format
+  covers:
+  - contract:POST /receivables invalid body
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-040
+      Idempotency-Key: finerp-tc-040
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: 21/11/2026
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-041
+  title: e-mail without a domain
+  covers:
+  - contract:POST /receivables invalid body
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-041
+      Idempotency-Key: finerp-tc-041
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: ana
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-042
+  title: body that is not JSON
+  covers:
+  - contract:POST /receivables invalid body
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-042
+      Idempotency-Key: finerp-tc-042
+    body: '{"reference": '
+  backend:
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-043
+  title: idempotency key missing
+  covers:
+  - contract:POST /receivables without Idempotency-Key
+  - contract:POST /receivables without Idempotency-Key
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-043
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-044
+  title: idempotency key too short
+  covers:
+  - contract:POST /receivables invalid body
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      X-Correlation-ID: corr-tc-044
+      Idempotency-Key: short
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-045
+  title: correlation identifier missing, one is generated
+  covers:
+  - contract:POST /receivables without X-Correlation-ID
+  - contract:POST /receivables without X-Correlation-ID
+  when:
+    method: POST
+    path: /api/receivables
+    headers:
+      Idempotency-Key: finerp-tc-045
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana  Exemplo da Conceição
+        email: Ana@Example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: '2026-11-21'
+      dueDate: '2026-12-01'
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante, turma da manhã às terças
+      paymentReference: pay-7c1d
+  backend:
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    error: true
+waived:
+- id: call-finerp/1-until-successful/1-request!HTTP:BAD_REQUEST
+  reason: 'the response validator accepts 400..499: no 4xx raises an HTTP error, they are tested through the choice that follows'

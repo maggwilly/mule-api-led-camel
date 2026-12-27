@@ -1,0 +1,109 @@
+- route:
+    id: confirm-reservation
+    description: Confirms the reservation once the money is captured.
+    from:
+      id: from-confirm-reservation
+      uri: direct:confirm-reservation
+      steps:
+      - choice:
+          id: has-reservation-id-confirm-reservation
+          when:
+          - id: when-no-reservation-id-confirm-reservation
+            expression:
+              simple:
+                expression: ${variable.reservationId} == null
+            steps:
+            - log:
+                id: log-charged-without-reservation
+                loggingLevel: ERROR
+                logName: '{{log.name}}'
+                message: enrollment.unconfirmed the reservation has no identifier, the student is charged ${variable.charge}
+            - throwException:
+                id: raise-no-reservation-id
+                exceptionType: java.lang.IllegalStateException
+                message: The reservation has no identifier, it cannot be confirmed
+      - setBody:
+          id: confirm-no-body
+          expression:
+            simple:
+              expression: ${null}
+      - setVariable:
+          id: confirm-method
+          name: sapiMethod
+          expression:
+            constant:
+              expression: POST
+      - setVariable:
+          id: confirm-path
+          name: sapiPath
+          expression:
+            simple:
+              expression: /reservations/${variable.reservationId}/confirmation
+      - setVariable:
+          id: confirm-key
+          name: sapiKey
+          expression:
+            simple:
+              expression: ${variable.enrollmentKey}:confirm
+      - to:
+          id: call-confirm
+          uri: direct:call-studio-sapi
+      - choice:
+          id: is-confirmed
+          when:
+          - id: when-reservation-expired
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} == 409
+            steps:
+            - log:
+                id: log-refund-required
+                loggingLevel: ERROR
+                logName: '{{log.name}}'
+                message: enrollment.refund.required ${variable.reservationId} ${variable.charge}
+            - setBody:
+                id: reservation-expired-body
+                expression:
+                  simple:
+                    expression: '{"code":"RESERVATION_EXPIRED","message":"A reserva expirou antes da confirmação; o pagamento será estornado","correlationId":${variable.correlationJson},"details":["A reserva expirou antes da confirmação; estorno pendente"]}'
+            - setVariable:
+                id: reservation-expired-status
+                name: httpStatus
+                expression:
+                  constant:
+                    expression: '409'
+            - log:
+                id: log-reservation-expired
+                loggingLevel: WARN
+                logName: '{{log.name}}'
+                message: request.rejected 409 RESERVATION_EXPIRED
+            - to:
+                id: reply-reservation-expired
+                uri: direct:reply
+            - stop:
+                id: stop-reservation-expired
+          - id: when-confirm-unavailable
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} >= 500
+            steps:
+            - to:
+                id: confirm-to-unavailable
+                uri: direct:unavailable
+            - stop:
+                id: stop-confirm-unavailable
+          - id: when-confirm-unexpected
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} >= 400
+            steps:
+            - throwException:
+                id: raise-confirm-unexpected
+                exceptionType: java.lang.IllegalStateException
+                message: Unexpected answer of the Studio System API, step confirm
+      - setVariable:
+          id: keep-confirmed-reservation
+          name: reservation
+          expression:
+            simple:
+              expression: ${body}

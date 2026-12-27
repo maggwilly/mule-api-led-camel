@@ -1,0 +1,81 @@
+- route:
+    id: cancelReservation
+    description: 'Releases a reservation. Idempotent: a missing or already released reservation is a success.'
+    from:
+      id: from-cancelReservation
+      uri: direct:cancelReservation
+      steps:
+      - setVariable:
+          id: keep-correlation-id-cancelReservation
+          description: Mandatory in the contract.
+          name: correlationId
+          expression:
+            simple:
+              expression: ${header.X-Correlation-ID}
+      - setVariable:
+          id: correlation-id-for-the-bodies-cancelReservation
+          description: Quoted and escaped, for the JSON of the refusals and errors.
+          name: correlationJson
+          expression:
+            simple:
+              expression: ${variable.correlationId} ~> ${replace('\','\\')} ~> ${replace('&quot;','\&quot;')} ~> ${quote()}
+      - setProperty:
+          id: correlation-id-for-the-logs-cancelReservation
+          name: correlationId
+          expression:
+            simple:
+              expression: ${variable.correlationId}
+      - setBody:
+          id: no-body-cancelReservation
+          expression:
+            simple:
+              expression: ${null}
+      - setVariable:
+          id: studio-method-cancelReservation
+          name: studioMethod
+          expression:
+            constant:
+              expression: DELETE
+      - setVariable:
+          id: studio-path-cancelReservation
+          name: studioPath
+          expression:
+            simple:
+              expression: /v1/bookings/${header.reservationId}
+      - to:
+          id: call-studio-cancelReservation
+          uri: direct:call-studio-backend
+      - choice:
+          id: is-released
+          when:
+          - id: when-already-released
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} == 404
+            steps:
+            - log:
+                id: log-already-cancelled
+                logName: '{{log.name}}'
+                message: studio.reservation.already-cancelled ${variable.studioPath}
+          - id: when-refused
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} >= 400
+            steps:
+            - to:
+                id: check-answer-cancelReservation
+                uri: direct:check-studio-answer
+      - setBody:
+          id: no-answer-body
+          expression:
+            simple:
+              expression: ${null}
+      - setVariable:
+          id: answer-status-cancelReservation
+          name: httpStatus
+          expression:
+            constant:
+              expression: '204'
+      - to:
+          id: reply-to-caller-cancelReservation
+          uri: direct:reply

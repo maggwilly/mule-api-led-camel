@@ -1,0 +1,88 @@
+- route:
+    id: sync-receivable
+    description: Registers the receivable in the ERP. Whatever happens, the enrolment stands and is answered with the synchronisation pending.
+    from:
+      id: from-sync-receivable
+      uri: direct:sync-receivable
+      steps:
+      - doTry:
+          id: erp-is-best-effort
+          steps:
+          - setBody:
+              id: receivable-data
+              expression:
+                simple:
+                  expression: '{"vars":{"student":${variable.student},"studioClass":${variable.studioClass},"reservation":${variable.reservation},"charge":${variable.charge},"businessDate":"${variable.businessDate}"}}'
+          - to:
+              id: receivable-request
+              uri: jsonata:mapping/build-receivable-request.jsonata
+              parameters:
+                inputType: JsonString
+                outputType: JsonString
+                frameBinding: '#dw'
+          - setVariable:
+              id: receivable-method
+              name: sapiMethod
+              expression:
+                constant:
+                  expression: POST
+          - setVariable:
+              id: receivable-path
+              name: sapiPath
+              expression:
+                constant:
+                  expression: /receivables
+          - setVariable:
+              id: receivable-key
+              name: sapiKey
+              expression:
+                simple:
+                  expression: ${variable.enrollmentKey}:receivable
+          - to:
+              id: call-receivable
+              uri: direct:call-finerp-sapi
+          - choice:
+              id: is-receivable-registered
+              when:
+              - id: when-receivable-refused
+                expression:
+                  simple:
+                    expression: ${header.CamelHttpResponseCode} >= 400
+                steps:
+                - throwException:
+                    id: raise-receivable-refused
+                    exceptionType: java.lang.IllegalStateException
+                    message: The FinERP System API answered ${header.CamelHttpResponseCode}
+          - setBody:
+              id: receivable-answer
+              expression:
+                simple:
+                  expression: '{"receivable":${body}}'
+          - to:
+              id: erp-sync-synced
+              uri: jsonata:mapping/erp-sync.jsonata
+              parameters:
+                inputType: JsonString
+                outputType: JsonString
+          - setVariable:
+              id: keep-erp-sync
+              name: erpSync
+              expression:
+                simple:
+                  expression: ${body}
+          doCatch:
+          - id: on-erp-failure
+            exception:
+            - java.lang.Exception
+            steps:
+            - setVariable:
+                id: erp-sync-pending
+                name: erpSync
+                expression:
+                  constant:
+                    expression: '{"status":"PENDING"}'
+            - log:
+                id: log-erp-sync-pending
+                loggingLevel: WARN
+                logName: '{{log.name}}'
+                message: enrollment.erp-sync.pending ${variable.reservationId} ${exception.message}

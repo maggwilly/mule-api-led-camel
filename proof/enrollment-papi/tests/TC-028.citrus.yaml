@@ -1,0 +1,175 @@
+name: TC-028
+description: charge request refused
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      POST:
+        path: "/api/enrollments"
+        contentType: application/json
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-028"
+        - name: Idempotency-Key
+          value: "enroll-tc-028"
+        body:
+          data: |-
+            {
+              "studentId": "stu-001",
+              "classId": "cls-101",
+              "paymentMethod": {
+                "type": "CARD_TOKEN",
+                "token": "tok-test-0001"
+              }
+            }
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      GET:
+        path: "/api/students/stu-001"
+        headers:
+        - name: client_id
+          value: "enrollment-papi-local"
+        - name: client_secret
+          value: "ce-test-sapi-clientSecret"
+        - name: X-Correlation-ID
+          value: "corr-tc-028"
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '200'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "id": "stu-001",
+              "name": "Ana Exemplo",
+              "email": "ana@example.com",
+              "document": "00011122233",
+              "status": "ACTIVE"
+            }
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      GET:
+        path: "/api/classes/cls-101"
+        headers:
+        - name: client_id
+          value: "enrollment-papi-local"
+        - name: client_secret
+          value: "ce-test-sapi-clientSecret"
+        - name: X-Correlation-ID
+          value: "corr-tc-028"
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '200'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "id": "cls-101",
+              "title": "Vinyasa Iniciante",
+              "modality": "YOGA",
+              "startsAt": "2099-12-01T07:00:00-03:00",
+              "capacity": 12,
+              "availableSeats": 5,
+              "price": {
+                "value": 150,
+                "currency": "BRL"
+              }
+            }
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/api/reservations"
+        headers:
+        - name: client_id
+          value: "enrollment-papi-local"
+        - name: client_secret
+          value: "ce-test-sapi-clientSecret"
+        - name: X-Correlation-ID
+          value: "corr-tc-028"
+        - name: Idempotency-Key
+          value: "enroll-tc-028:reserve"
+        body:
+          data: |-
+            {
+              "studentId": "stu-001",
+              "classId": "cls-101"
+            }
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '201'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "id": "rsv-9f2a",
+              "studentId": "stu-001",
+              "classId": "cls-101",
+              "status": "HELD",
+              "expiresAt": "2099-11-21T10:15:00-03:00"
+            }
+- http:
+    server: payments
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/api/charges"
+        headers:
+        - name: client_id
+          value: "enrollment-papi-local"
+        - name: client_secret
+          value: "ce-test-sapi-clientSecret"
+        - name: X-Correlation-ID
+          value: "corr-tc-028"
+        - name: Idempotency-Key
+          value: "enroll-tc-028:charge"
+        body:
+          data: |-
+            {
+              "reference": "rsv-9f2a",
+              "amount": {
+                "value": 150,
+                "currency": "BRL"
+              },
+              "customer": {
+                "id": "stu-001",
+                "name": "Ana Exemplo",
+                "email": "ana@example.com"
+              },
+              "paymentMethod": {
+                "type": "CARD_TOKEN",
+                "token": "tok-test-0001"
+              },
+              "description": "Matrícula Vinyasa Iniciante"
+            }
+- http:
+    server: payments
+    sendResponse:
+      response:
+        status: '400'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "code": "X"
+            }
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        headers:
+        - name: citrus_http_status_code
+          value: "@matches('[45][0-9][0-9]')@"

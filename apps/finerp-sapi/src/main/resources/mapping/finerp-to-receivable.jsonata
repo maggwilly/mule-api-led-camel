@@ -1,0 +1,11 @@
+/* Input: {payload: answer of the ERP, vars: {reference}}. The ERP does not echo the reference. */
+(
+  $nn := function($v){ $exists($v) ? $v : null };
+  $need := function($v, $name){ $exists($v) and $v != null ? $v : $error($name & ' is missing') };  /* DataWeave fails on it, JSONata would go on */
+  {
+    'id': 'rcv-' & $need(payload.NR_DOCUMENTO, 'NR_DOCUMENTO'),
+    'reference': $nn(vars.reference),
+    'status': payload.ST_TITULO = 'L' ? 'SETTLED' : 'OPEN',
+    'erpDocumentNumber': payload.NR_DOCUMENTO
+  }
+)

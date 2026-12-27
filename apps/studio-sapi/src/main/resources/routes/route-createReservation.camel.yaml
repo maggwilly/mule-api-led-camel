@@ -1,0 +1,79 @@
+- route:
+    id: createReservation
+    description: Holds a seat in a class of the studio.
+    from:
+      id: from-createReservation
+      uri: direct:createReservation
+      steps:
+      - setVariable:
+          id: keep-correlation-id-createReservation
+          description: Mandatory in the contract.
+          name: correlationId
+          expression:
+            simple:
+              expression: ${header.X-Correlation-ID}
+      - setVariable:
+          id: correlation-id-for-the-bodies-createReservation
+          description: Quoted and escaped, for the JSON of the refusals and errors.
+          name: correlationJson
+          expression:
+            simple:
+              expression: ${variable.correlationId} ~> ${replace('\','\\')} ~> ${replace('&quot;','\&quot;')} ~> ${quote()}
+      - setProperty:
+          id: correlation-id-for-the-logs-createReservation
+          name: correlationId
+          expression:
+            simple:
+              expression: ${variable.correlationId}
+      - setVariable:
+          id: keep-idempotency-key-createReservation
+          name: idempotencyKey
+          expression:
+            simple:
+              expression: ${header.Idempotency-Key}
+      - convertBodyTo:
+          id: read-request
+          type: java.lang.String
+      - to:
+          id: to-booking
+          uri: jsonata:mapping/reservation-request-to-booking.jsonata
+          parameters:
+            inputType: JsonString
+            outputType: JsonString
+      - setVariable:
+          id: studio-method-createReservation
+          name: studioMethod
+          expression:
+            constant:
+              expression: POST
+      - setVariable:
+          id: studio-path-createReservation
+          name: studioPath
+          expression:
+            constant:
+              expression: /v1/bookings
+      - to:
+          id: call-studio-createReservation
+          uri: direct:call-studio-backend
+      - to:
+          id: check-answer-createReservation
+          uri: direct:check-studio-answer
+      - to:
+          id: to-reservation-createReservation
+          uri: jsonata:mapping/booking-to-reservation.jsonata
+          parameters:
+            inputType: JsonString
+            outputType: JsonString
+      - log:
+          id: log-reservation-created
+          logName: '{{log.name}}'
+          message: studio.reservation.created ${body}
+      - setVariable:
+          id: answer-status-createReservation
+          name: httpStatus
+          expression:
+            constant:
+              expression: '201'
+      - to:
+          id: reply-to-caller-createReservation
+          uri: direct:reply

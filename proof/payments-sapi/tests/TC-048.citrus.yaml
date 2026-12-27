@@ -1,0 +1,45 @@
+name: TC-048
+description: amount with three decimals
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      POST:
+        path: "/api/charges"
+        contentType: application/json
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-048"
+        - name: Idempotency-Key
+          value: "charge-tc-048"
+        body:
+          data: |-
+            {
+              "reference": "rsv-9f2a",
+              "amount": {
+                "value": 1.255,
+                "currency": "BRL"
+              },
+              "customer": {
+                "id": "stu-001",
+                "name": "Ana Exemplo da Conceição",
+                "email": "Ana@Example.com"
+              },
+              "paymentMethod": {
+                "type": "CARD_TOKEN",
+                "token": "tok_abc123"
+              },
+              "description": " Vinyasa às terças "
+            }
+- expectTimeout:
+    endpoint: processor
+    wait: 700
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        headers:
+        - name: citrus_http_status_code
+          value: "@matches('[45][0-9][0-9]')@"

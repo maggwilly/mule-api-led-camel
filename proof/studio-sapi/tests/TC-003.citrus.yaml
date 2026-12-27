@@ -1,0 +1,55 @@
+name: TC-003
+description: student without the active flag nor an e-mail
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      GET:
+        path: "/api/students/stu-001"
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-003"
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      GET:
+        path: "/studio/v1/members/stu-001"
+        headers:
+        - name: X-Api-Key
+          value: "ce-test-studio-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-003"
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '200'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "id": "stu-001",
+              "full_name": "Ana",
+              "email": null,
+              "tax_id": "1"
+            }
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '200'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-003"
+        body:
+          data: |-
+            {
+              "id": "stu-001",
+              "name": "Ana",
+              "email": null,
+              "document": "1",
+              "status": "INACTIVE"
+            }

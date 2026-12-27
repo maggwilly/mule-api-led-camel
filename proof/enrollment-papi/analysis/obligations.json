@@ -1,0 +1,482 @@
+[
+  {
+    "id": "load-student-and-class/4-choice#when 1: #[attributes.statusCode == 404]",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:51",
+    "what": "when 1: #[attributes.statusCode == 404]"
+  },
+  {
+    "id": "load-student-and-class/4-choice#when 2: #[attributes.statusCode >= 400]",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:51",
+    "what": "when 2: #[attributes.statusCode >= 400]"
+  },
+  {
+    "id": "load-student-and-class/4-choice#no condition is true",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:51",
+    "what": "no condition is true"
+  },
+  {
+    "id": "load-student-and-class/9-choice#when 1: #[attributes.statusCode == 404]",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:64",
+    "what": "when 1: #[attributes.statusCode == 404]"
+  },
+  {
+    "id": "load-student-and-class/9-choice#when 2: #[attributes.statusCode >= 400]",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:64",
+    "what": "when 2: #[attributes.statusCode >= 400]"
+  },
+  {
+    "id": "load-student-and-class/9-choice#no condition is true",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:64",
+    "what": "no condition is true"
+  },
+  {
+    "id": "check-eligibility/2-choice#when 1: #[vars.eligibility.violations contains 'STUDENT_INACTIVE']",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:81",
+    "what": "when 1: #[vars.eligibility.violations contains 'STUDENT_INACTIVE']"
+  },
+  {
+    "id": "check-eligibility/2-choice#when 2: #[vars.eligibility.violations contains 'CLASS_ALREADY_STARTED']",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:81",
+    "what": "when 2: #[vars.eligibility.violations contains 'CLASS_ALREADY_STARTED']"
+  },
+  {
+    "id": "check-eligibility/2-choice#when 3: #[vars.eligibility.violations contains 'CLASS_FULL']",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:81",
+    "what": "when 3: #[vars.eligibility.violations contains 'CLASS_FULL']"
+  },
+  {
+    "id": "check-eligibility/2-choice#no condition is true",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:81",
+    "what": "no condition is true"
+  },
+  {
+    "id": "reserve-seat/4-choice#when 1: #[attributes.statusCode == 409]",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:102",
+    "what": "when 1: #[attributes.statusCode == 409]"
+  },
+  {
+    "id": "reserve-seat/4-choice#when 2: #[attributes.statusCode >= 400]",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:102",
+    "what": "when 2: #[attributes.statusCode >= 400]"
+  },
+  {
+    "id": "reserve-seat/4-choice#no condition is true",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:102",
+    "what": "no condition is true"
+  },
+  {
+    "id": "charge-student/4-choice#when 1: #[attributes.statusCode >= 400]",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:121",
+    "what": "when 1: #[attributes.statusCode >= 400]"
+  },
+  {
+    "id": "charge-student/4-choice#no condition is true",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:121",
+    "what": "no condition is true"
+  },
+  {
+    "id": "charge-student/6-choice#when 1: #[vars.charge.status != 'APPROVED']",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:127",
+    "what": "when 1: #[vars.charge.status != 'APPROVED']"
+  },
+  {
+    "id": "charge-student/6-choice#no condition is true",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:127",
+    "what": "no condition is true"
+  },
+  {
+    "id": "confirm-reservation/4-choice#when 1: #[attributes.statusCode == 409]",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:139",
+    "what": "when 1: #[attributes.statusCode == 409]"
+  },
+  {
+    "id": "confirm-reservation/4-choice#when 2: #[attributes.statusCode >= 400]",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:139",
+    "what": "when 2: #[attributes.statusCode >= 400]"
+  },
+  {
+    "id": "confirm-reservation/4-choice#no condition is true",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:139",
+    "what": "no condition is true"
+  },
+  {
+    "id": "release-seat/4-choice#when 1: #[attributes.statusCode >= 400]",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:159",
+    "what": "when 1: #[attributes.statusCode >= 400]"
+  },
+  {
+    "id": "release-seat/4-choice#no condition is true",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:159",
+    "what": "no condition is true"
+  },
+  {
+    "id": "sync-receivable/4-choice#when 1: #[attributes.statusCode >= 400]",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:184",
+    "what": "when 1: #[attributes.statusCode >= 400]"
+  },
+  {
+    "id": "sync-receivable/4-choice#no condition is true",
+    "kind": "choice",
+    "at": "src/main/mule/enrollment-orchestration.xml:184",
+    "what": "no condition is true"
+  },
+  {
+    "id": "call-studio-sapi/1-until-successful#success after a failure",
+    "kind": "retry",
+    "at": "src/main/mule/system-api-clients.xml:20",
+    "what": "success after a failure"
+  },
+  {
+    "id": "call-studio-sapi/1-until-successful#retries exhausted",
+    "kind": "retry",
+    "at": "src/main/mule/system-api-clients.xml:20",
+    "what": "retries exhausted"
+  },
+  {
+    "id": "call-studio-sapi/2-choice#when 1: #[attributes.statusCode >= 500]",
+    "kind": "choice",
+    "at": "src/main/mule/system-api-clients.xml:28",
+    "what": "when 1: #[attributes.statusCode >= 500]"
+  },
+  {
+    "id": "call-studio-sapi/2-choice#no condition is true",
+    "kind": "choice",
+    "at": "src/main/mule/system-api-clients.xml:28",
+    "what": "no condition is true"
+  },
+  {
+    "id": "call-payments-sapi/1-until-successful#success after a failure",
+    "kind": "retry",
+    "at": "src/main/mule/system-api-clients.xml:36",
+    "what": "success after a failure"
+  },
+  {
+    "id": "call-payments-sapi/1-until-successful#retries exhausted",
+    "kind": "retry",
+    "at": "src/main/mule/system-api-clients.xml:36",
+    "what": "retries exhausted"
+  },
+  {
+    "id": "call-payments-sapi/2-choice#when 1: #[attributes.statusCode >= 500]",
+    "kind": "choice",
+    "at": "src/main/mule/system-api-clients.xml:44",
+    "what": "when 1: #[attributes.statusCode >= 500]"
+  },
+  {
+    "id": "call-payments-sapi/2-choice#no condition is true",
+    "kind": "choice",
+    "at": "src/main/mule/system-api-clients.xml:44",
+    "what": "no condition is true"
+  },
+  {
+    "id": "call-finerp-sapi/1-until-successful#success after a failure",
+    "kind": "retry",
+    "at": "src/main/mule/system-api-clients.xml:52",
+    "what": "success after a failure"
+  },
+  {
+    "id": "call-finerp-sapi/1-until-successful#retries exhausted",
+    "kind": "retry",
+    "at": "src/main/mule/system-api-clients.xml:52",
+    "what": "retries exhausted"
+  },
+  {
+    "id": "call-finerp-sapi/2-choice#when 1: #[attributes.statusCode >= 500]",
+    "kind": "choice",
+    "at": "src/main/mule/system-api-clients.xml:60",
+    "what": "when 1: #[attributes.statusCode >= 500]"
+  },
+  {
+    "id": "call-finerp-sapi/2-choice#no condition is true",
+    "kind": "choice",
+    "at": "src/main/mule/system-api-clients.xml:60",
+    "what": "no condition is true"
+  },
+  {
+    "id": "enroll-student/4-set-variable!MULE:EXPRESSION",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-orchestration.xml:28",
+    "what": "MULE:EXPRESSION",
+    "types": [
+      "MULE:EXPRESSION"
+    ]
+  },
+  {
+    "id": "load-student-and-class/4-choice/1-when/1-raise-error!ENROLLMENT:STUDENT_NOT_FOUND",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-orchestration.xml:53",
+    "what": "ENROLLMENT:STUDENT_NOT_FOUND"
+  },
+  {
+    "id": "load-student-and-class/4-choice/2-when/1-raise-error!ENROLLMENT:INTEGRATION_ERROR",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-orchestration.xml:56",
+    "what": "ENROLLMENT:INTEGRATION_ERROR"
+  },
+  {
+    "id": "load-student-and-class/9-choice/1-when/1-raise-error!ENROLLMENT:CLASS_NOT_FOUND",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-orchestration.xml:66",
+    "what": "ENROLLMENT:CLASS_NOT_FOUND"
+  },
+  {
+    "id": "load-student-and-class/9-choice/2-when/1-raise-error!ENROLLMENT:INTEGRATION_ERROR",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-orchestration.xml:69",
+    "what": "ENROLLMENT:INTEGRATION_ERROR"
+  },
+  {
+    "id": "check-eligibility/2-choice/1-when/1-raise-error!ENROLLMENT:STUDENT_INACTIVE",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-orchestration.xml:83",
+    "what": "ENROLLMENT:STUDENT_INACTIVE"
+  },
+  {
+    "id": "check-eligibility/2-choice/2-when/1-raise-error!ENROLLMENT:CLASS_ALREADY_STARTED",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-orchestration.xml:86",
+    "what": "ENROLLMENT:CLASS_ALREADY_STARTED"
+  },
+  {
+    "id": "check-eligibility/2-choice/3-when/1-raise-error!ENROLLMENT:CLASS_FULL",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-orchestration.xml:89",
+    "what": "ENROLLMENT:CLASS_FULL"
+  },
+  {
+    "id": "reserve-seat/4-choice/1-when/1-raise-error!ENROLLMENT:CLASS_FULL",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-orchestration.xml:104",
+    "what": "ENROLLMENT:CLASS_FULL"
+  },
+  {
+    "id": "reserve-seat/4-choice/2-when/1-raise-error!ENROLLMENT:INTEGRATION_ERROR",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-orchestration.xml:107",
+    "what": "ENROLLMENT:INTEGRATION_ERROR"
+  },
+  {
+    "id": "charge-student/4-choice/1-when/1-raise-error!ENROLLMENT:INTEGRATION_ERROR",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-orchestration.xml:123",
+    "what": "ENROLLMENT:INTEGRATION_ERROR"
+  },
+  {
+    "id": "charge-student/6-choice/1-when/2-raise-error!ENROLLMENT:PAYMENT_DECLINED",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-orchestration.xml:130",
+    "what": "ENROLLMENT:PAYMENT_DECLINED"
+  },
+  {
+    "id": "confirm-reservation/4-choice/1-when/2-raise-error!ENROLLMENT:RESERVATION_EXPIRED",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-orchestration.xml:142",
+    "what": "ENROLLMENT:RESERVATION_EXPIRED"
+  },
+  {
+    "id": "confirm-reservation/4-choice/2-when/1-raise-error!ENROLLMENT:INTEGRATION_ERROR",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-orchestration.xml:145",
+    "what": "ENROLLMENT:INTEGRATION_ERROR"
+  },
+  {
+    "id": "release-seat/4-choice/1-when/1-raise-error!ENROLLMENT:COMPENSATION_FAILED",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-orchestration.xml:161",
+    "what": "ENROLLMENT:COMPENSATION_FAILED"
+  },
+  {
+    "id": "sync-receivable/4-choice/1-when/1-raise-error!ENROLLMENT:ERP_REJECTED",
+    "kind": "error",
+    "at": "src/main/mule/enrollment-orchestration.xml:186",
+    "what": "ENROLLMENT:ERP_REJECTED"
+  },
+  {
+    "id": "call-studio-sapi/1-until-successful!MULE:RETRY_EXHAUSTED",
+    "kind": "error",
+    "at": "src/main/mule/system-api-clients.xml:20",
+    "what": "MULE:RETRY_EXHAUSTED"
+  },
+  {
+    "id": "call-studio-sapi/1-until-successful/1-request!HTTP:CONNECTIVITY",
+    "kind": "error",
+    "at": "src/main/mule/system-api-clients.xml:21",
+    "what": "HTTP:CONNECTIVITY"
+  },
+  {
+    "id": "call-studio-sapi/1-until-successful/1-request!HTTP:TIMEOUT",
+    "kind": "error",
+    "at": "src/main/mule/system-api-clients.xml:21",
+    "what": "HTTP:TIMEOUT"
+  },
+  {
+    "id": "call-studio-sapi/1-until-successful/1-request!HTTP:BAD_REQUEST",
+    "kind": "error",
+    "at": "src/main/mule/system-api-clients.xml:21",
+    "what": "HTTP:BAD_REQUEST or another one with the same handling (11)",
+    "types": [
+      "HTTP:BAD_REQUEST",
+      "HTTP:UNAUTHORIZED",
+      "HTTP:FORBIDDEN",
+      "HTTP:NOT_FOUND",
+      "HTTP:METHOD_NOT_ALLOWED",
+      "HTTP:NOT_ACCEPTABLE",
+      "HTTP:UNSUPPORTED_MEDIA_TYPE",
+      "HTTP:TOO_MANY_REQUESTS",
+      "HTTP:INTERNAL_SERVER_ERROR",
+      "HTTP:SERVICE_UNAVAILABLE",
+      "HTTP:PARSING"
+    ]
+  },
+  {
+    "id": "call-studio-sapi/2-choice/1-when/1-raise-error!STUDIO:UNAVAILABLE",
+    "kind": "error",
+    "at": "src/main/mule/system-api-clients.xml:30",
+    "what": "STUDIO:UNAVAILABLE"
+  },
+  {
+    "id": "call-payments-sapi/1-until-successful!MULE:RETRY_EXHAUSTED",
+    "kind": "error",
+    "at": "src/main/mule/system-api-clients.xml:36",
+    "what": "MULE:RETRY_EXHAUSTED"
+  },
+  {
+    "id": "call-payments-sapi/1-until-successful/1-request!HTTP:CONNECTIVITY",
+    "kind": "error",
+    "at": "src/main/mule/system-api-clients.xml:37",
+    "what": "HTTP:CONNECTIVITY"
+  },
+  {
+    "id": "call-payments-sapi/1-until-successful/1-request!HTTP:TIMEOUT",
+    "kind": "error",
+    "at": "src/main/mule/system-api-clients.xml:37",
+    "what": "HTTP:TIMEOUT"
+  },
+  {
+    "id": "call-payments-sapi/1-until-successful/1-request!HTTP:BAD_REQUEST",
+    "kind": "error",
+    "at": "src/main/mule/system-api-clients.xml:37",
+    "what": "HTTP:BAD_REQUEST or another one with the same handling (11)",
+    "types": [
+      "HTTP:BAD_REQUEST",
+      "HTTP:UNAUTHORIZED",
+      "HTTP:FORBIDDEN",
+      "HTTP:NOT_FOUND",
+      "HTTP:METHOD_NOT_ALLOWED",
+      "HTTP:NOT_ACCEPTABLE",
+      "HTTP:UNSUPPORTED_MEDIA_TYPE",
+      "HTTP:TOO_MANY_REQUESTS",
+      "HTTP:INTERNAL_SERVER_ERROR",
+      "HTTP:SERVICE_UNAVAILABLE",
+      "HTTP:PARSING"
+    ]
+  },
+  {
+    "id": "call-payments-sapi/2-choice/1-when/1-raise-error!PAYMENTS:UNAVAILABLE",
+    "kind": "error",
+    "at": "src/main/mule/system-api-clients.xml:46",
+    "what": "PAYMENTS:UNAVAILABLE"
+  },
+  {
+    "id": "call-finerp-sapi/1-until-successful!MULE:RETRY_EXHAUSTED",
+    "kind": "error",
+    "at": "src/main/mule/system-api-clients.xml:52",
+    "what": "MULE:RETRY_EXHAUSTED"
+  },
+  {
+    "id": "call-finerp-sapi/1-until-successful/1-request!HTTP:CONNECTIVITY",
+    "kind": "error",
+    "at": "src/main/mule/system-api-clients.xml:53",
+    "what": "HTTP:CONNECTIVITY"
+  },
+  {
+    "id": "call-finerp-sapi/1-until-successful/1-request!HTTP:TIMEOUT",
+    "kind": "error",
+    "at": "src/main/mule/system-api-clients.xml:53",
+    "what": "HTTP:TIMEOUT"
+  },
+  {
+    "id": "call-finerp-sapi/1-until-successful/1-request!HTTP:BAD_REQUEST",
+    "kind": "error",
+    "at": "src/main/mule/system-api-clients.xml:53",
+    "what": "HTTP:BAD_REQUEST or another one with the same handling (11)",
+    "types": [
+      "HTTP:BAD_REQUEST",
+      "HTTP:UNAUTHORIZED",
+      "HTTP:FORBIDDEN",
+      "HTTP:NOT_FOUND",
+      "HTTP:METHOD_NOT_ALLOWED",
+      "HTTP:NOT_ACCEPTABLE",
+      "HTTP:UNSUPPORTED_MEDIA_TYPE",
+      "HTTP:TOO_MANY_REQUESTS",
+      "HTTP:INTERNAL_SERVER_ERROR",
+      "HTTP:SERVICE_UNAVAILABLE",
+      "HTTP:PARSING"
+    ]
+  },
+  {
+    "id": "call-finerp-sapi/2-choice/1-when/1-raise-error!FINERP:UNAVAILABLE",
+    "kind": "error",
+    "at": "src/main/mule/system-api-clients.xml:62",
+    "what": "FINERP:UNAVAILABLE"
+  },
+  {
+    "id": "enrollment-papi-main#nominal",
+    "kind": "nominal",
+    "at": "src/main/mule/enrollment-papi.xml:15",
+    "what": "successful call"
+  },
+  {
+    "id": "post:\\enrollments:application\\json:enrollment-papi-config#nominal",
+    "kind": "nominal",
+    "at": "src/main/mule/enrollment-papi.xml:30",
+    "what": "successful call"
+  },
+  {
+    "id": "contract:POST /enrollments 201",
+    "kind": "contract",
+    "at": "work\\enrollment-papi\\contract\\openapi.yaml",
+    "what": "response 201"
+  },
+  {
+    "id": "contract:POST /enrollments without X-Correlation-ID",
+    "kind": "contract",
+    "at": "work\\enrollment-papi\\contract\\openapi.yaml",
+    "what": "header X-Correlation-ID missing"
+  },
+  {
+    "id": "contract:POST /enrollments without Idempotency-Key",
+    "kind": "contract",
+    "at": "work\\enrollment-papi\\contract\\openapi.yaml",
+    "what": "header Idempotency-Key missing"
+  },
+  {
+    "id": "contract:POST /enrollments invalid body",
+    "kind": "contract",
+    "at": "work\\enrollment-papi\\contract\\openapi.yaml",
+    "what": "body that violates the schema"
+  }
+]

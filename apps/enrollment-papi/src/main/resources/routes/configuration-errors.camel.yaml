@@ -1,0 +1,30 @@
+- routeConfiguration:
+    description: What the caller gets when an enrolment cannot be completed. Invalid requests never come here, the contract refuses them first.
+    onException:
+    - onException:
+        id: on-any-error
+        exception:
+        - java.lang.Exception
+        handled:
+          constant:
+            expression: 'true'
+        steps:
+        - log:
+            id: log-internal-error
+            loggingLevel: ERROR
+            logName: '{{log.name}}'
+            message: request.failed ${exception.stacktrace}
+        - setBody:
+            id: internal-error-body
+            expression:
+              simple:
+                expression: '{"code":"INTERNAL_ERROR","message":"Erro inesperado","correlationId":${variable.correlationJson}}'
+        - setVariable:
+            id: internal-error-status
+            name: httpStatus
+            expression:
+              constant:
+                expression: '500'
+        - to:
+            id: reply-internal-error
+            uri: direct:reply

@@ -1,0 +1,9 @@
+(
+  $need := function($v, $name){ $exists($v) and $v != null ? $v : $error($name & ' is missing') };  /* DataWeave fails on it, JSONata would go on */
+  $violations := [
+    vars.student.status != 'ACTIVE' or $not($exists(vars.student.status)) ? 'STUDENT_INACTIVE',
+    $toMillis($need(vars.studioClass.startsAt, 'startsAt')) <= $toMillis($need(vars.requestedAt, 'requestedAt')) ? 'CLASS_ALREADY_STARTED',
+    $need(vars.studioClass.availableSeats, 'availableSeats') <= 0 ? 'CLASS_FULL'
+  ];
+  { 'eligible': $count($violations) = 0, 'violations': $violations }
+)

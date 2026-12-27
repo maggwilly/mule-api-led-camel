@@ -1,0 +1,1240 @@
+port: 8083
+servers:
+  studio:
+    port: 9090
+cases:
+- id: TC-001
+  title: student read, spaces and capitals cleaned
+  covers:
+  - studio-sapi-main#nominal
+  - get:\students\(studentId):studio-sapi-config#nominal
+  - call-studio-backend/2-choice#no condition is true
+  - contract:GET /students/{studentId} 200
+  when:
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      X-Correlation-ID: corr-tc-001
+  backend:
+  - server: studio
+    method: GET
+    path: /studio/v1/members/stu-001
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-001
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        full_name: ' Ana  Exemplo '
+        email: ' Ana@Example.COM '
+        tax_id: 000.111.222-33
+        active: true
+  then:
+    status: 200
+    body:
+      id: stu-001
+      name: Ana  Exemplo
+      email: ana@example.com
+      document: '00011122233'
+      status: ACTIVE
+    headers:
+      X-Correlation-ID: corr-tc-001
+- id: TC-002
+  title: inactive student, accents, quotes, emoji, document without punctuation
+  covers:
+  - get:\students\(studentId):studio-sapi-config#nominal
+  when:
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      X-Correlation-ID: corr-tc-002
+  backend:
+  - server: studio
+    method: GET
+    path: /studio/v1/members/stu-001
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-002
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        full_name: José D'Ávila "Zé" 🧘
+        email: JOSÉ@EXAMPLE.COM
+        tax_id: '00011122233'
+        active: false
+        extra: 1
+  then:
+    status: 200
+    body:
+      id: stu-001
+      name: José D'Ávila "Zé" 🧘
+      email: josé@example.com
+      document: '00011122233'
+      status: INACTIVE
+    headers:
+      X-Correlation-ID: corr-tc-002
+- id: TC-003
+  title: student without the active flag nor an e-mail
+  covers:
+  - get:\students\(studentId):studio-sapi-config#nominal
+  when:
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      X-Correlation-ID: corr-tc-003
+  backend:
+  - server: studio
+    method: GET
+    path: /studio/v1/members/stu-001
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-003
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        full_name: Ana
+        email: null
+        tax_id: '1'
+  then:
+    status: 200
+    body:
+      id: stu-001
+      name: Ana
+      email: null
+      document: '1'
+      status: INACTIVE
+    headers:
+      X-Correlation-ID: corr-tc-003
+- id: TC-004
+  title: class read, price in decimal
+  covers:
+  - get:\classes\(classId):studio-sapi-config#nominal
+  - contract:GET /classes/{classId} 200
+  when:
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      X-Correlation-ID: corr-tc-004
+  backend:
+  - server: studio
+    method: GET
+    path: /studio/v1/sessions/cls-101
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-004
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        name: Vinyasa Iniciante
+        kind: yoga
+        starts_at: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        booked: 7
+        price_cents: 15000
+  then:
+    status: 200
+    body:
+      id: cls-101
+      title: Vinyasa Iniciante
+      modality: YOGA
+      startsAt: '2099-12-01T07:00:00-03:00'
+      capacity: 12
+      availableSeats: 5
+      price:
+        value: 150
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-004
+- id: TC-005
+  title: 'overbooked class: no negative seats, odd cents, title with spaces'
+  covers:
+  - get:\classes\(classId):studio-sapi-config#nominal
+  when:
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      X-Correlation-ID: corr-tc-005
+  backend:
+  - server: studio
+    method: GET
+    path: /studio/v1/sessions/cls-101
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-005
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        name: '  Pilates  & Força '
+        kind: pilates
+        starts_at: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        booked: 15
+        price_cents: 12999
+  then:
+    status: 200
+    body:
+      id: cls-101
+      title: Pilates  & Força
+      modality: PILATES
+      startsAt: '2099-12-01T07:00:00-03:00'
+      capacity: 12
+      availableSeats: 0
+      price:
+        value: 129.99
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-005
+- id: TC-006
+  title: full class, one cent
+  covers:
+  - get:\classes\(classId):studio-sapi-config#nominal
+  when:
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      X-Correlation-ID: corr-tc-006
+  backend:
+  - server: studio
+    method: GET
+    path: /studio/v1/sessions/cls-101
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-006
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        name: Vinyasa Iniciante
+        kind: yoga
+        starts_at: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        booked: 12
+        price_cents: 1
+  then:
+    status: 200
+    body:
+      id: cls-101
+      title: Vinyasa Iniciante
+      modality: YOGA
+      startsAt: '2099-12-01T07:00:00-03:00'
+      capacity: 12
+      availableSeats: 0
+      price:
+        value: 0.01
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-006
+- id: TC-007
+  title: seat reserved
+  covers:
+  - post:\reservations:application\json:studio-sapi-config#nominal
+  - contract:POST /reservations 201
+  when:
+    method: POST
+    path: /api/reservations
+    headers:
+      X-Correlation-ID: corr-tc-007
+      Idempotency-Key: studio-tc-007
+    body:
+      studentId: stu-001
+      classId: cls-101
+  backend:
+  - server: studio
+    method: POST
+    path: /studio/v1/bookings
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-007
+      Idempotency-Key: studio-tc-007
+    body:
+      member_id: stu-001
+      session_id: cls-101
+      hold: true
+    respond:
+      status: 201
+      body:
+        booking_id: rsv-9f2a
+        member_id: stu-001
+        session_id: cls-101
+        state: held
+        hold_expires_at: '2099-11-21T10:15:00-03:00'
+  then:
+    status: 201
+    body:
+      id: rsv-9f2a
+      studentId: stu-001
+      classId: cls-101
+      status: HELD
+      expiresAt: '2099-11-21T10:15:00-03:00'
+    headers:
+      X-Correlation-ID: corr-tc-007
+- id: TC-008
+  title: 'reservation without an expiry: the field is absent'
+  covers:
+  - post:\reservations:application\json:studio-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/reservations
+    headers:
+      X-Correlation-ID: corr-tc-008
+      Idempotency-Key: studio-tc-008
+    body:
+      studentId: stu-001
+      classId: cls-101
+  backend:
+  - server: studio
+    method: POST
+    path: /studio/v1/bookings
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-008
+      Idempotency-Key: studio-tc-008
+    body:
+      member_id: stu-001
+      session_id: cls-101
+      hold: true
+    respond:
+      status: 200
+      body:
+        booking_id: rsv-9f2a
+        member_id: stu-001
+        session_id: cls-101
+        state: confirmed
+        hold_expires_at: null
+  then:
+    status: 201
+    body:
+      id: rsv-9f2a
+      studentId: stu-001
+      classId: cls-101
+      status: CONFIRMED
+    headers:
+      X-Correlation-ID: corr-tc-008
+- id: TC-009
+  title: reservation confirmed
+  covers:
+  - post:\reservations\(reservationId)\confirmation:studio-sapi-config#nominal
+  - contract:POST /reservations/{reservationId}/confirmation 200
+  when:
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      X-Correlation-ID: corr-tc-009
+      Idempotency-Key: studio-tc-009
+  backend:
+  - server: studio
+    method: POST
+    path: /studio/v1/bookings/rsv-9f2a/confirm
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-009
+      Idempotency-Key: studio-tc-009
+    respond:
+      status: 200
+      body:
+        booking_id: rsv-9f2a
+        member_id: stu-001
+        session_id: cls-101
+        state: confirmed
+        hold_expires_at: null
+  then:
+    status: 200
+    body:
+      id: rsv-9f2a
+      studentId: stu-001
+      classId: cls-101
+      status: CONFIRMED
+    headers:
+      X-Correlation-ID: corr-tc-009
+- id: TC-010
+  title: reservation cancelled
+  covers:
+  - delete:\reservations\(reservationId):studio-sapi-config#nominal
+  - contract:DELETE /reservations/{reservationId} 204
+  when:
+    method: DELETE
+    path: /api/reservations/rsv-9f2a
+    headers:
+      X-Correlation-ID: corr-tc-010
+  backend:
+  - server: studio
+    method: DELETE
+    path: /studio/v1/bookings/rsv-9f2a
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-010
+    respond:
+      status: 204
+  then:
+    status: 204
+    headers:
+      X-Correlation-ID: corr-tc-010
+- id: TC-011
+  title: 'reservation already cancelled: same answer'
+  covers:
+  - 'call-studio-backend/2-choice#when 1: #[attributes.statusCode == 404]'
+  when:
+    method: DELETE
+    path: /api/reservations/rsv-9f2a
+    headers:
+      X-Correlation-ID: corr-tc-011
+  backend:
+  - server: studio
+    method: DELETE
+    path: /studio/v1/bookings/rsv-9f2a
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-011
+    respond:
+      status: 404
+      body:
+        error: x
+  then:
+    status: 204
+    headers:
+      X-Correlation-ID: corr-tc-011
+- id: TC-012
+  title: 'unknown booking state: internal error'
+  covers:
+  - post:\reservations:application\json:studio-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      X-Correlation-ID: corr-tc-012
+      Idempotency-Key: studio-tc-012
+  backend:
+  - server: studio
+    method: POST
+    path: /studio/v1/bookings/rsv-9f2a/confirm
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-012
+      Idempotency-Key: studio-tc-012
+    respond:
+      status: 200
+      body:
+        booking_id: rsv-9f2a
+        member_id: stu-001
+        session_id: cls-101
+        state: archived
+        hold_expires_at: '2099-11-21T10:15:00-03:00'
+  then:
+    error: true
+- id: TC-013
+  title: 'class without the number of booked seats: internal error, no invented availability'
+  covers:
+  - get:\classes\(classId):studio-sapi-config#nominal
+  when:
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      X-Correlation-ID: corr-tc-013
+  backend:
+  - server: studio
+    method: GET
+    path: /studio/v1/sessions/cls-101
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-013
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        name: Vinyasa Iniciante
+        kind: yoga
+        starts_at: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        price_cents: 15000
+  then:
+    error: true
+- id: TC-014
+  title: student without a document
+  covers:
+  - get:\students\(studentId):studio-sapi-config#nominal
+  when:
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      X-Correlation-ID: corr-tc-014
+  backend:
+  - server: studio
+    method: GET
+    path: /studio/v1/members/stu-001
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-014
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        full_name: ' Ana  Exemplo '
+        email: ' Ana@Example.COM '
+        tax_id: null
+        active: true
+  then:
+    status: 200
+    body:
+      id: stu-001
+      name: Ana  Exemplo
+      email: ana@example.com
+      document: null
+      status: ACTIVE
+    headers:
+      X-Correlation-ID: corr-tc-014
+- id: TC-015
+  title: 'booking without a state: internal error'
+  covers:
+  - post:\reservations:application\json:studio-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/reservations
+    headers:
+      X-Correlation-ID: corr-tc-015
+      Idempotency-Key: studio-tc-015
+    body:
+      studentId: stu-001
+      classId: cls-101
+  backend:
+  - server: studio
+    method: POST
+    path: /studio/v1/bookings
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-015
+      Idempotency-Key: studio-tc-015
+    body:
+      member_id: stu-001
+      session_id: cls-101
+      hold: true
+    respond:
+      status: 201
+      body:
+        booking_id: rsv-9f2a
+        member_id: stu-001
+        session_id: cls-101
+        hold_expires_at: '2099-11-21T10:15:00-03:00'
+  then:
+    error: true
+- id: TC-016
+  title: student not found
+  covers:
+  - 'call-studio-backend/2-choice#when 1: #[attributes.statusCode == 404]'
+  - call-studio-backend/2-choice/1-when/1-raise-error!STUDIO:NOT_FOUND
+  when:
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      X-Correlation-ID: corr-tc-016
+  backend:
+  - server: studio
+    method: GET
+    path: /studio/v1/members/stu-001
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-016
+    respond:
+      status: 404
+      body:
+        error: x
+  then:
+    status: 404
+    body:
+      code: NOT_FOUND
+      message: Recurso não encontrado no estúdio
+      correlationId: corr-tc-016
+      details:
+      - Recurso não encontrado no SaaS de estúdios
+    headers:
+      X-Correlation-ID: corr-tc-016
+- id: TC-017
+  title: class not found, answer without a body
+  covers:
+  - 'call-studio-backend/2-choice#when 1: #[attributes.statusCode == 404]'
+  when:
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      X-Correlation-ID: corr-tc-017
+  backend:
+  - server: studio
+    method: GET
+    path: /studio/v1/sessions/cls-101
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-017
+    respond:
+      status: 404
+  then:
+    status: 404
+    body:
+      code: NOT_FOUND
+      message: Recurso não encontrado no estúdio
+      correlationId: corr-tc-017
+      details:
+      - Recurso não encontrado no SaaS de estúdios
+    headers:
+      X-Correlation-ID: corr-tc-017
+- id: TC-018
+  title: reservation to confirm not found
+  covers:
+  - post:\reservations:application\json:studio-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      X-Correlation-ID: corr-tc-018
+      Idempotency-Key: studio-tc-018
+  backend:
+  - server: studio
+    method: POST
+    path: /studio/v1/bookings/rsv-9f2a/confirm
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-018
+      Idempotency-Key: studio-tc-018
+    respond:
+      status: 404
+      body:
+        error: x
+  then:
+    status: 404
+    body:
+      code: NOT_FOUND
+      message: Recurso não encontrado no estúdio
+      correlationId: corr-tc-018
+      details:
+      - Recurso não encontrado no SaaS de estúdios
+    headers:
+      X-Correlation-ID: corr-tc-018
+- id: TC-019
+  title: class full at the studio
+  covers:
+  - 'call-studio-backend/2-choice#when 2: #[attributes.statusCode == 409]'
+  - call-studio-backend/2-choice/2-when/1-raise-error!STUDIO:CONFLICT
+  when:
+    method: POST
+    path: /api/reservations
+    headers:
+      X-Correlation-ID: corr-tc-019
+      Idempotency-Key: studio-tc-019
+    body:
+      studentId: stu-001
+      classId: cls-101
+  backend:
+  - server: studio
+    method: POST
+    path: /studio/v1/bookings
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-019
+      Idempotency-Key: studio-tc-019
+    body:
+      member_id: stu-001
+      session_id: cls-101
+      hold: true
+    respond:
+      status: 409
+      body:
+        error: x
+  then:
+    status: 409
+    body:
+      code: CONFLICT
+      message: O estado atual do recurso não permite a operação
+      correlationId: corr-tc-019
+      details:
+      - Estado do recurso no SaaS de estúdios não permite a operação
+    headers:
+      X-Correlation-ID: corr-tc-019
+- id: TC-020
+  title: reservation expired
+  covers:
+  - post:\reservations:application\json:studio-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      X-Correlation-ID: corr-tc-020
+      Idempotency-Key: studio-tc-020
+  backend:
+  - server: studio
+    method: POST
+    path: /studio/v1/bookings/rsv-9f2a/confirm
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-020
+      Idempotency-Key: studio-tc-020
+    respond:
+      status: 409
+      body:
+        error: x
+  then:
+    status: 409
+    body:
+      code: CONFLICT
+      message: O estado atual do recurso não permite a operação
+      correlationId: corr-tc-020
+      details:
+      - Estado do recurso no SaaS de estúdios não permite a operação
+    headers:
+      X-Correlation-ID: corr-tc-020
+- id: TC-021
+  title: cancellation refused by the studio
+  covers:
+  - 'call-studio-backend/2-choice#when 2: #[attributes.statusCode == 409]'
+  when:
+    method: DELETE
+    path: /api/reservations/rsv-9f2a
+    headers:
+      X-Correlation-ID: corr-tc-021
+  backend:
+  - server: studio
+    method: DELETE
+    path: /studio/v1/bookings/rsv-9f2a
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-021
+    respond:
+      status: 409
+      body:
+        error: x
+  then:
+    status: 409
+    body:
+      code: CONFLICT
+      message: O estado atual do recurso não permite a operação
+      correlationId: corr-tc-021
+      details:
+      - Estado do recurso no SaaS de estúdios não permite a operação
+    headers:
+      X-Correlation-ID: corr-tc-021
+- id: TC-022
+  title: request refused by the studio
+  covers:
+  - 'call-studio-backend/2-choice#when 3: #[attributes.statusCode >= 400]'
+  - call-studio-backend/2-choice/3-when/1-raise-error!STUDIO:REJECTED
+  when:
+    method: POST
+    path: /api/reservations
+    headers:
+      X-Correlation-ID: corr-tc-022
+      Idempotency-Key: studio-tc-022
+    body:
+      studentId: stu-001
+      classId: cls-101
+  backend:
+  - server: studio
+    method: POST
+    path: /studio/v1/bookings
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-022
+      Idempotency-Key: studio-tc-022
+    body:
+      member_id: stu-001
+      session_id: cls-101
+      hold: true
+    respond:
+      status: 422
+      body:
+        error: x
+  then:
+    error: true
+- id: TC-023
+  title: key refused by the studio
+  covers:
+  - 'call-studio-backend/2-choice#when 3: #[attributes.statusCode >= 400]'
+  when:
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      X-Correlation-ID: corr-tc-023
+  backend:
+  - server: studio
+    method: GET
+    path: /studio/v1/members/stu-001
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-023
+    respond:
+      status: 401
+      body:
+        error: x
+  then:
+    error: true
+- id: TC-024
+  title: 'studio asks to slow down: not retried'
+  covers:
+  - 'call-studio-backend/2-choice#when 3: #[attributes.statusCode >= 400]'
+  when:
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      X-Correlation-ID: corr-tc-024
+  backend:
+  - server: studio
+    method: GET
+    path: /studio/v1/members/stu-001
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-024
+    respond:
+      status: 429
+      body:
+        error: x
+  - server: studio
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-025
+  title: one failure, then an answer
+  covers:
+  - call-studio-backend/1-until-successful#success after a failure
+  when:
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      X-Correlation-ID: corr-tc-025
+  backend:
+  - server: studio
+    method: GET
+    path: /studio/v1/members/stu-001
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-025
+    respond:
+      status: 503
+      body:
+        error: x
+  - server: studio
+    method: GET
+    path: /studio/v1/members/stu-001
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-025
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        full_name: ' Ana  Exemplo '
+        email: ' Ana@Example.COM '
+        tax_id: 000.111.222-33
+        active: true
+  then:
+    status: 200
+    body:
+      id: stu-001
+      name: Ana  Exemplo
+      email: ana@example.com
+      document: '00011122233'
+      status: ACTIVE
+    headers:
+      X-Correlation-ID: corr-tc-025
+- id: TC-026
+  title: 'student: four attempts, then unavailable'
+  covers:
+  - call-studio-backend/1-until-successful#retries exhausted
+  - call-studio-backend/1-until-successful!MULE:RETRY_EXHAUSTED
+  when:
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      X-Correlation-ID: corr-tc-026
+  backend:
+  - server: studio
+    method: GET
+    path: /studio/v1/members/stu-001
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-026
+    times: 4
+    respond:
+      status: 500
+      body:
+        error: x
+  - server: studio
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-027
+  title: 'class: four attempts, then unavailable'
+  covers:
+  - get:\classes\(classId):studio-sapi-config#nominal
+  when:
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      X-Correlation-ID: corr-tc-027
+  backend:
+  - server: studio
+    method: GET
+    path: /studio/v1/sessions/cls-101
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-027
+    times: 4
+    respond:
+      status: 502
+  then:
+    error: true
+- id: TC-028
+  title: 'reservation: four attempts with the same key'
+  covers:
+  - post:\reservations:application\json:studio-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/reservations
+    headers:
+      X-Correlation-ID: corr-tc-028
+      Idempotency-Key: studio-tc-028
+    body:
+      studentId: stu-001
+      classId: cls-101
+  backend:
+  - server: studio
+    method: POST
+    path: /studio/v1/bookings
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-028
+      Idempotency-Key: studio-tc-028
+    body:
+      member_id: stu-001
+      session_id: cls-101
+      hold: true
+    times: 4
+    respond:
+      status: 503
+      body:
+        error: x
+  then:
+    error: true
+- id: TC-029
+  title: 'cancellation: four attempts, then unavailable'
+  covers:
+  - delete:\reservations\(reservationId):studio-sapi-config#nominal
+  when:
+    method: DELETE
+    path: /api/reservations/rsv-9f2a
+    headers:
+      X-Correlation-ID: corr-tc-029
+  backend:
+  - server: studio
+    method: DELETE
+    path: /studio/v1/bookings/rsv-9f2a
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-029
+    times: 4
+    respond:
+      status: 503
+      body:
+        error: x
+  then:
+    error: true
+- id: TC-030
+  title: 'confirmation: four attempts, then unavailable'
+  covers:
+  - post:\reservations:application\json:studio-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      X-Correlation-ID: corr-tc-030
+      Idempotency-Key: studio-tc-030
+  backend:
+  - server: studio
+    method: POST
+    path: /studio/v1/bookings/rsv-9f2a/confirm
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-030
+      Idempotency-Key: studio-tc-030
+    times: 4
+    respond:
+      status: 503
+      body:
+        error: x
+  then:
+    error: true
+- id: TC-031
+  title: studio unreachable
+  covers:
+  - call-studio-backend/1-until-successful/1-request!HTTP:CONNECTIVITY
+  when:
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      X-Correlation-ID: corr-tc-031
+  backend:
+  - server: studio
+    down: true
+  then:
+    error: true
+- id: TC-032
+  title: studio too slow once, then answers
+  covers:
+  - call-studio-backend/1-until-successful/1-request!HTTP:TIMEOUT
+  when:
+    method: POST
+    path: /api/reservations
+    headers:
+      X-Correlation-ID: corr-tc-032
+      Idempotency-Key: studio-tc-032
+    body:
+      studentId: stu-001
+      classId: cls-101
+  backend:
+  - server: studio
+    method: POST
+    path: /studio/v1/bookings
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-032
+      Idempotency-Key: studio-tc-032
+    body:
+      member_id: stu-001
+      session_id: cls-101
+      hold: true
+    respond:
+      status: 201
+      body:
+        booking_id: rsv-9f2a
+        member_id: stu-001
+        session_id: cls-101
+        state: held
+        hold_expires_at: '2099-11-21T10:15:00-03:00'
+      delay: 2400
+  - server: studio
+    method: POST
+    path: /studio/v1/bookings
+    headers:
+      X-Api-Key: ce-test-studio-apiKey
+      X-Correlation-ID: corr-tc-032
+      Idempotency-Key: studio-tc-032
+    body:
+      member_id: stu-001
+      session_id: cls-101
+      hold: true
+    respond:
+      status: 201
+      body:
+        booking_id: rsv-9f2a
+        member_id: stu-001
+        session_id: cls-101
+        state: held
+        hold_expires_at: '2099-11-21T10:15:00-03:00'
+  then:
+    status: 201
+    body:
+      id: rsv-9f2a
+      studentId: stu-001
+      classId: cls-101
+      status: HELD
+      expiresAt: '2099-11-21T10:15:00-03:00'
+    headers:
+      X-Correlation-ID: corr-tc-032
+- id: TC-033
+  title: required field missing
+  covers:
+  - contract:POST /reservations invalid body
+  when:
+    method: POST
+    path: /api/reservations
+    headers:
+      X-Correlation-ID: corr-tc-033
+      Idempotency-Key: studio-tc-033
+    body:
+      studentId: stu-001
+  backend:
+  - server: studio
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-034
+  title: identifier that does not follow the pattern
+  covers:
+  - contract:POST /reservations invalid body
+  when:
+    method: POST
+    path: /api/reservations
+    headers:
+      X-Correlation-ID: corr-tc-034
+      Idempotency-Key: studio-tc-034
+    body:
+      studentId: stu-001
+      classId: CLS_1
+  backend: []
+  then:
+    error: true
+- id: TC-035
+  title: unknown field refused
+  covers:
+  - contract:POST /reservations invalid body
+  when:
+    method: POST
+    path: /api/reservations
+    headers:
+      X-Correlation-ID: corr-tc-035
+      Idempotency-Key: studio-tc-035
+    body:
+      studentId: stu-001
+      classId: cls-101
+      coupon: X
+  backend: []
+  then:
+    error: true
+- id: TC-036
+  title: body that is not JSON
+  covers:
+  - contract:POST /reservations invalid body
+  when:
+    method: POST
+    path: /api/reservations
+    headers:
+      X-Correlation-ID: corr-tc-036
+      Idempotency-Key: studio-tc-036
+    body: '{"studentId": '
+  backend: []
+  then:
+    error: true
+- id: TC-037
+  title: path parameter that does not follow the pattern
+  covers:
+  - contract:GET /classes/{classId} without X-Correlation-ID
+  when:
+    method: GET
+    path: /api/students/ABC
+    headers:
+      X-Correlation-ID: corr-tc-037
+  backend:
+  - server: studio
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-038
+  title: 'reserve: idempotency key missing'
+  covers:
+  - contract:POST /reservations without Idempotency-Key
+  - contract:POST /reservations without Idempotency-Key
+  - contract:POST /reservations/{reservationId}/confirmation without Idempotency-Key
+  when:
+    method: POST
+    path: /api/reservations
+    headers:
+      X-Correlation-ID: corr-tc-038
+    body:
+      studentId: stu-001
+      classId: cls-101
+  backend: []
+  then:
+    error: true
+- id: TC-039
+  title: 'confirm: idempotency key missing'
+  covers:
+  - contract:POST /reservations/{reservationId}/confirmation without Idempotency-Key
+  - contract:POST /reservations without Idempotency-Key
+  - contract:POST /reservations/{reservationId}/confirmation without Idempotency-Key
+  when:
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      X-Correlation-ID: corr-tc-039
+  backend: []
+  then:
+    error: true
+- id: TC-040
+  title: idempotency key too short
+  covers:
+  - contract:POST /reservations invalid body
+  when:
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      X-Correlation-ID: corr-tc-040
+      Idempotency-Key: short
+  backend: []
+  then:
+    error: true
+- id: TC-041
+  title: 'student: correlation identifier missing, one is generated'
+  covers:
+  - contract:GET /students/{studentId} without X-Correlation-ID
+  - contract:GET /classes/{classId} without X-Correlation-ID
+  - contract:GET /students/{studentId} without X-Correlation-ID
+  when:
+    method: GET
+    path: /api/students/stu-001
+    headers: {}
+  backend: []
+  then:
+    error: true
+- id: TC-042
+  title: 'class: correlation identifier missing, one is generated'
+  covers:
+  - contract:GET /classes/{classId} without X-Correlation-ID
+  - contract:GET /classes/{classId} without X-Correlation-ID
+  - contract:GET /students/{studentId} without X-Correlation-ID
+  when:
+    method: GET
+    path: /api/classes/cls-101
+    headers: {}
+  backend: []
+  then:
+    error: true
+- id: TC-043
+  title: 'reserve: correlation identifier missing, one is generated'
+  covers:
+  - contract:POST /reservations without X-Correlation-ID
+  - contract:POST /reservations without X-Correlation-ID
+  - contract:POST /reservations/{reservationId}/confirmation without X-Correlation-ID
+  when:
+    method: POST
+    path: /api/reservations
+    headers:
+      Idempotency-Key: studio-tc-043
+    body:
+      studentId: stu-001
+      classId: cls-101
+  backend: []
+  then:
+    error: true
+- id: TC-044
+  title: 'cancel: correlation identifier missing, one is generated'
+  covers:
+  - contract:DELETE /reservations/{reservationId} without X-Correlation-ID
+  - contract:DELETE /reservations/{reservationId} without X-Correlation-ID
+  when:
+    method: DELETE
+    path: /api/reservations/rsv-9f2a
+    headers: {}
+  backend: []
+  then:
+    error: true
+- id: TC-045
+  title: 'confirm: correlation identifier missing, one is generated'
+  covers:
+  - contract:POST /reservations/{reservationId}/confirmation without X-Correlation-ID
+  - contract:POST /reservations without X-Correlation-ID
+  - contract:POST /reservations/{reservationId}/confirmation without X-Correlation-ID
+  when:
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      Idempotency-Key: studio-tc-045
+  backend: []
+  then:
+    error: true
+waived:
+- id: call-studio-backend/1-until-successful/1-request!HTTP:BAD_REQUEST
+  reason: 'the response validator accepts 400..499: no 4xx raises an HTTP error, they are tested through the choice that follows'

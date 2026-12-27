@@ -1,0 +1,69 @@
+- route:
+    id: prepare-sapi-request
+    description: Headers of a request to a System API, from sapiMethod, sapiPath, sapiKey and the body. None of the caller leaves.
+    from:
+      id: from-prepare-sapi-request
+      uri: direct:prepare-sapi-request
+      steps:
+      - removeHeaders:
+          id: drop-previous-headers
+          pattern: '*'
+      - setHeader:
+          id: sapi-http-method
+          name: CamelHttpMethod
+          expression:
+            simple:
+              expression: ${variable.sapiMethod}
+      - setHeader:
+          id: sapi-http-path
+          description: Joined to the base path with a single slash.
+          name: CamelHttpPath
+          expression:
+            simple:
+              expression: ${variable.sapiPath}
+      - setHeader:
+          id: sapi-client-id
+          name: client_id
+          expression:
+            constant:
+              expression: '{{sapi.clientId}}'
+      - setHeader:
+          id: sapi-client-secret
+          name: client_secret
+          expression:
+            constant:
+              expression: '{{sapi.clientSecret}}'
+      - setHeader:
+          id: sent-correlation-id
+          name: X-Correlation-ID
+          expression:
+            simple:
+              expression: ${variable.correlationId}
+      - choice:
+          id: has-idempotency-key
+          when:
+          - id: when-idempotency-key
+            expression:
+              simple:
+                expression: ${variable.sapiKey} != null
+            steps:
+            - setHeader:
+                id: sent-idempotency-key
+                name: Idempotency-Key
+                expression:
+                  simple:
+                    expression: ${variable.sapiKey}
+      - choice:
+          id: has-body
+          when:
+          - id: when-body
+            expression:
+              simple:
+                expression: ${body} != null
+            steps:
+            - setHeader:
+                id: sent-content-type
+                name: Content-Type
+                expression:
+                  constant:
+                    expression: application/json; charset=UTF-8

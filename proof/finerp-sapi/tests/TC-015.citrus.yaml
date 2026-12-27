@@ -1,0 +1,91 @@
+name: TC-015
+description: document number sent as a number
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      POST:
+        path: "/api/receivables"
+        contentType: application/json
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-015"
+        - name: Idempotency-Key
+          value: "finerp-tc-015"
+        body:
+          data: |-
+            {
+              "reference": "rsv-9f2a",
+              "customer": {
+                "document": "00011122233",
+                "name": "Ana  Exemplo da Conceição",
+                "email": "Ana@Example.com"
+              },
+              "amount": {
+                "value": 150,
+                "currency": "BRL"
+              },
+              "issueDate": "2026-11-21",
+              "dueDate": "2026-12-01",
+              "costCenter": "CLASSES",
+              "description": "Matrícula Vinyasa Iniciante, turma da manhã às terças",
+              "paymentReference": "pay-7c1d"
+            }
+- http:
+    server: finerp
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/finerp/erp/v1/titulos"
+        headers:
+        - name: Authorization
+          value: "Basic aW50ZWdyYWNhby1sb2NhbDpjZS10ZXN0LWZpbmVycC1wYXNzd29yZA=="
+        - name: X-Correlation-ID
+          value: "corr-tc-015"
+        body:
+          data: |-
+            {
+              "CD_CLIENTE": "00011122233",
+              "NM_CLIENTE": "ANA EXEMPLO DA CONCEICAO",
+              "DS_EMAIL": "ana@example.com",
+              "TP_TITULO": "REC",
+              "VL_TITULO": "000000000015000",
+              "DT_EMISSAO": "20261121",
+              "DT_VENCIMENTO": "20261201",
+              "NR_REFERENCIA_EXT": "rsv-9f2a",
+              "CD_CENTRO_CUSTO": "CC-AULAS",
+              "DS_HISTORICO": "MATRICULA VINYASA INICIANTE, TURMA DA MANHA AS TER",
+              "NR_AUTORIZACAO_PGTO": "pay-7c1d"
+            }
+- http:
+    server: finerp
+    sendResponse:
+      response:
+        status: '200'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "COD_RETORNO": "000",
+              "MSG": "OK",
+              "NR_DOCUMENTO": 123,
+              "ST_TITULO": "A"
+            }
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '201'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-015"
+        body:
+          data: |-
+            {
+              "id": "rcv-123",
+              "reference": "rsv-9f2a",
+              "status": "OPEN",
+              "erpDocumentNumber": 123
+            }

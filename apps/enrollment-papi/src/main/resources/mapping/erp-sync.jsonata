@@ -1,0 +1,2 @@
+/* Input: {receivable: answer of the FinERP System API}. */
+{ 'status': 'SYNCED', 'receivableId': $exists(receivable.id) ? receivable.id : null }

@@ -1,0 +1,115 @@
+- route:
+    id: createEnrollment
+    description: 'Paid enrolment: reserve, charge, confirm, then register the receivable. Each write has its own idempotency key, so the caller can send the whole request again.'
+    from:
+      id: from-createEnrollment
+      uri: direct:createEnrollment
+      steps:
+      - setVariable:
+          id: keep-correlation-id
+          description: Mandatory in the contract.
+          name: correlationId
+          expression:
+            simple:
+              expression: ${header.X-Correlation-ID}
+      - setVariable:
+          id: correlation-id-for-the-bodies
+          description: Quoted and escaped, for the JSON of the refusals and errors.
+          name: correlationJson
+          expression:
+            simple:
+              expression: ${variable.correlationId} ~> ${replace('\','\\')} ~> ${replace('&quot;','\&quot;')} ~> ${quote()}
+      - setProperty:
+          id: correlation-id-for-the-logs
+          name: correlationId
+          expression:
+            simple:
+              expression: ${variable.correlationId}
+      - convertBodyTo:
+          id: read-request
+          type: java.lang.String
+      - setVariable:
+          id: keep-request
+          name: request
+          expression:
+            simple:
+              expression: ${body}
+      - setVariable:
+          id: keep-enrollment-key
+          name: enrollmentKey
+          expression:
+            simple:
+              expression: ${header.Idempotency-Key}
+      - setVariable:
+          id: requested-at
+          name: requestedAt
+          expression:
+            simple:
+              expression: ${date-with-timezone:now:UTC:yyyy-MM-dd'T'HH:mm:ss.SSS'Z'}
+      - setVariable:
+          id: business-date
+          description: Accounting date in the time zone of Brasilia.
+          name: businessDate
+          expression:
+            simple:
+              expression: ${date-with-timezone:now:America/Sao_Paulo:yyyy-MM-dd}
+      - setVariable:
+          id: student-id
+          name: studentId
+          expression:
+            jsonpath:
+              expression: $.studentId
+              source: variable:request
+      - setVariable:
+          id: class-id
+          name: classId
+          expression:
+            jsonpath:
+              expression: $.classId
+              source: variable:request
+      - log:
+          id: log-enrollment-started
+          logName: '{{log.name}}'
+          message: enrollment.started ${variable.studentId} ${variable.classId}
+      - to:
+          id: step-1-student-and-class
+          uri: direct:load-student-and-class
+      - to:
+          id: step-2-eligibility
+          uri: direct:check-eligibility
+      - to:
+          id: step-3-reserve
+          uri: direct:reserve-seat
+      - to:
+          id: step-4-charge
+          uri: direct:charge-student
+      - to:
+          id: step-5-confirm
+          uri: direct:confirm-reservation
+      - to:
+          id: step-6-receivable
+          uri: direct:sync-receivable
+      - setBody:
+          id: enrollment-data
+          expression:
+            simple:
+              expression: '{"vars":{"request":${variable.request},"reservation":${variable.reservation},"studioClass":${variable.studioClass},"charge":${variable.charge},"erpSync":${variable.erpSync}}}'
+      - to:
+          id: enrollment-answer
+          uri: jsonata:mapping/enrollment-response.jsonata
+          parameters:
+            inputType: JsonString
+            outputType: JsonString
+      - log:
+          id: log-enrollment-completed
+          logName: '{{log.name}}'
+          message: enrollment.completed ${variable.reservationId} ${variable.erpSync}
+      - setVariable:
+          id: answer-status
+          name: httpStatus
+          expression:
+            constant:
+              expression: '201'
+      - to:
+          id: reply-to-caller
+          uri: direct:reply

@@ -1,0 +1,161 @@
+- route:
+    id: load-student-and-class
+    description: Reads the student, then the class, in the studio.
+    from:
+      id: from-load-student-and-class
+      uri: direct:load-student-and-class
+      steps:
+      - setBody:
+          id: student-no-body
+          expression:
+            simple:
+              expression: ${null}
+      - setVariable:
+          id: student-method
+          name: sapiMethod
+          expression:
+            constant:
+              expression: GET
+      - setVariable:
+          id: student-path
+          name: sapiPath
+          expression:
+            simple:
+              expression: /students/${variable.studentId}
+      - removeVariable:
+          id: student-no-key
+          name: sapiKey
+      - to:
+          id: call-student
+          uri: direct:call-studio-sapi
+      - choice:
+          id: is-student-found
+          when:
+          - id: when-student-not-found
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} == 404
+            steps:
+            - setBody:
+                id: student-not-found-body
+                expression:
+                  simple:
+                    expression: '{"code":"STUDENT_NOT_FOUND","message":"Aluno não encontrado","correlationId":${variable.correlationJson},"details":["Aluno não encontrado no estúdio"]}'
+            - setVariable:
+                id: student-not-found-status
+                name: httpStatus
+                expression:
+                  constant:
+                    expression: '404'
+            - log:
+                id: log-student-not-found
+                loggingLevel: WARN
+                logName: '{{log.name}}'
+                message: request.rejected 404 STUDENT_NOT_FOUND
+            - to:
+                id: reply-student-not-found
+                uri: direct:reply
+            - stop:
+                id: stop-student-not-found
+          - id: when-student-unavailable
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} >= 500
+            steps:
+            - to:
+                id: student-to-unavailable
+                uri: direct:unavailable
+            - stop:
+                id: stop-student-unavailable
+          - id: when-student-unexpected
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} >= 400
+            steps:
+            - throwException:
+                id: raise-student-unexpected
+                exceptionType: java.lang.IllegalStateException
+                message: Unexpected answer of the Studio System API, step student
+      - setVariable:
+          id: keep-student
+          name: student
+          expression:
+            simple:
+              expression: ${body}
+      - setBody:
+          id: class-no-body
+          expression:
+            simple:
+              expression: ${null}
+      - setVariable:
+          id: class-method
+          name: sapiMethod
+          expression:
+            constant:
+              expression: GET
+      - setVariable:
+          id: class-path
+          name: sapiPath
+          expression:
+            simple:
+              expression: /classes/${variable.classId}
+      - removeVariable:
+          id: class-no-key
+          name: sapiKey
+      - to:
+          id: call-class
+          uri: direct:call-studio-sapi
+      - choice:
+          id: is-class-found
+          when:
+          - id: when-class-not-found
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} == 404
+            steps:
+            - setBody:
+                id: class-not-found-body
+                expression:
+                  simple:
+                    expression: '{"code":"CLASS_NOT_FOUND","message":"Aula não encontrada","correlationId":${variable.correlationJson},"details":["Aula não encontrada no estúdio"]}'
+            - setVariable:
+                id: class-not-found-status
+                name: httpStatus
+                expression:
+                  constant:
+                    expression: '404'
+            - log:
+                id: log-class-not-found
+                loggingLevel: WARN
+                logName: '{{log.name}}'
+                message: request.rejected 404 CLASS_NOT_FOUND
+            - to:
+                id: reply-class-not-found
+                uri: direct:reply
+            - stop:
+                id: stop-class-not-found
+          - id: when-class-unavailable
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} >= 500
+            steps:
+            - to:
+                id: class-to-unavailable
+                uri: direct:unavailable
+            - stop:
+                id: stop-class-unavailable
+          - id: when-class-unexpected
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} >= 400
+            steps:
+            - throwException:
+                id: raise-class-unexpected
+                exceptionType: java.lang.IllegalStateException
+                message: Unexpected answer of the Studio System API, step class
+      - setVariable:
+          id: keep-class
+          name: studioClass
+          expression:
+            simple:
+              expression: ${body}

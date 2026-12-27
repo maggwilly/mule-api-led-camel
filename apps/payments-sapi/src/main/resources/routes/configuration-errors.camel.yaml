@@ -1,0 +1,49 @@
+- routeConfiguration:
+    description: What the caller gets when the payment processor cannot be reached or something breaks. Invalid requests never come here, the contract refuses them first.
+    onException:
+    - onException:
+        id: on-no-answer
+        description: Timeout, refused connection or status from 500 up. The call is repeated; a write carries the same Idempotency-Key.
+        exception:
+        - java.net.SocketException
+        - java.net.SocketTimeoutException
+        - java.net.UnknownHostException
+        - org.apache.hc.core5.http.NoHttpResponseException
+        - org.apache.camel.http.base.HttpOperationFailedException
+        redeliveryPolicy:
+          maximumRedeliveries: '{{retry.maxRetries}}'
+          redeliveryDelay: '{{retry.intervalMs}}'
+        handled:
+          constant:
+            expression: 'true'
+        steps:
+        - to:
+            id: no-answer-to-unavailable
+            uri: direct:unavailable
+    - onException:
+        id: on-any-error
+        exception:
+        - java.lang.Exception
+        handled:
+          constant:
+            expression: 'true'
+        steps:
+        - log:
+            id: log-internal-error
+            loggingLevel: ERROR
+            logName: '{{log.name}}'
+            message: request.failed ${exception.stacktrace}
+        - setBody:
+            id: internal-error-body
+            expression:
+              simple:
+                expression: '{"code":"INTERNAL_ERROR","message":"Erro inesperado","correlationId":${variable.correlationJson}}'
+        - setVariable:
+            id: internal-error-status
+            name: httpStatus
+            expression:
+              constant:
+                expression: '500'
+        - to:
+            id: reply-internal-error
+            uri: direct:reply

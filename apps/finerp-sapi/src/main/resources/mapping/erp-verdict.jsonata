@@ -1,0 +1,10 @@
+/* Input: {payload: answer of the ERP}. Output: {verdict}: created (000), duplicate (E023) or rejected (any other code, or none).
+   As in DataWeave: the code must be a text ("000", not 0 nor ["000"]), an answer that is null, a number or a list has no code,
+   and a code cannot be read from a text or a boolean. */
+(
+  $kind := $type(payload);
+  $code := $kind = 'object' ? $lookup(payload, 'COD_RETORNO');
+  $isCode := function($v){ $type($code) = 'string' and $code = $v };
+  $kind = 'string' or $kind = 'boolean' ? $error('The answer of the ERP is a JSON ' & $kind & ', it has no COD_RETORNO')
+  : { 'verdict': $isCode('E023') ? 'duplicate' : $isCode('000') ? 'created' : 'rejected' }
+)

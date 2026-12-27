@@ -1,0 +1,66 @@
+- route:
+    id: release-seat
+    description: Compensation of a declined payment. If the seat is not released, the hold expires by itself in the studio and the declined payment stays the answer.
+    from:
+      id: from-release-seat
+      uri: direct:release-seat
+      steps:
+      - choice:
+          id: has-reservation-id-release-seat
+          when:
+          - id: when-no-reservation-id-release-seat
+            expression:
+              simple:
+                expression: ${variable.reservationId} == null
+            steps:
+            - log:
+                id: log-nothing-to-release
+                loggingLevel: WARN
+                logName: '{{log.name}}'
+                message: enrollment.compensation.failed the reservation has no identifier
+          otherwise:
+            id: has-reservation-id-otherwise
+            steps:
+            - setBody:
+                id: release-no-body
+                expression:
+                  simple:
+                    expression: ${null}
+            - setVariable:
+                id: release-method
+                name: sapiMethod
+                expression:
+                  constant:
+                    expression: DELETE
+            - setVariable:
+                id: release-path
+                name: sapiPath
+                expression:
+                  simple:
+                    expression: /reservations/${variable.reservationId}
+            - removeVariable:
+                id: release-no-key
+                name: sapiKey
+            - to:
+                id: call-release
+                uri: direct:call-studio-sapi
+            - choice:
+                id: is-seat-released
+                when:
+                - id: when-not-released
+                  expression:
+                    simple:
+                      expression: ${header.CamelHttpResponseCode} >= 400
+                  steps:
+                  - log:
+                      id: log-not-released
+                      loggingLevel: WARN
+                      logName: '{{log.name}}'
+                      message: enrollment.compensation.failed ${variable.reservationId} answered ${header.CamelHttpResponseCode}
+                otherwise:
+                  id: is-seat-released-otherwise
+                  steps:
+                  - log:
+                      id: log-seat-released
+                      logName: '{{log.name}}'
+                      message: enrollment.seat.released ${variable.reservationId}

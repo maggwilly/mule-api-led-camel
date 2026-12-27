@@ -1,0 +1,57 @@
+name: TC-018
+description: reservation to confirm not found
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      POST:
+        path: "/api/reservations/rsv-9f2a/confirmation"
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-018"
+        - name: Idempotency-Key
+          value: "studio-tc-018"
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/studio/v1/bookings/rsv-9f2a/confirm"
+        headers:
+        - name: X-Api-Key
+          value: "ce-test-studio-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-018"
+        - name: Idempotency-Key
+          value: "studio-tc-018"
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '404'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "error": "x"
+            }
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '404'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-018"
+        body:
+          data: |-
+            {
+              "code": "NOT_FOUND",
+              "message": "Recurso não encontrado no estúdio",
+              "correlationId": "corr-tc-018",
+              "details": [
+                "Recurso não encontrado no SaaS de estúdios"
+              ]
+            }

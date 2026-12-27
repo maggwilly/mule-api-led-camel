@@ -1,0 +1,21 @@
+/* Canonical charge to the processor layout: amount in cents, lower-case method, descriptor in capitals of 22 characters at most. */
+(
+  $nn := function($v){ $exists($v) ? $v : null };
+  $need := function($v, $name){ $exists($v) and $v != null ? $v : $error($name & ' is missing') };  /* DataWeave fails on it, JSONata would go on */
+  $trimmed := function($v){ $replace($v, /^\s+|\s+$/, '') };
+  {
+    'amount_minor': $dwRound($dwMul($need(amount.value, 'amount.value'), 100)),
+    'currency': $nn(amount.currency),
+    'merchant_reference': $nn(reference),
+    'customer': {
+      'external_id': $nn(customer.id),
+      'name': $nn(customer.name),
+      'email': $nn(customer.email)
+    },
+    'payment_method': $merge([
+      { 'kind': $exists(paymentMethod.type) and paymentMethod.type != null ? $lowercase(paymentMethod.type) : null },
+      $exists(paymentMethod.token) and paymentMethod.token != null ? { 'card_token': paymentMethod.token } : {}
+    ]),
+    'statement_descriptor': $dwLeft($uppercase($trimmed($need(description, 'description'))), 22)
+  }
+)

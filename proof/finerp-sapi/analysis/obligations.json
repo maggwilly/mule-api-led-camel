@@ -1,0 +1,135 @@
+[
+  {
+    "id": "call-finerp/1-until-successful#success after a failure",
+    "kind": "retry",
+    "at": "src/main/mule/finerp-backend.xml:20",
+    "what": "success after a failure"
+  },
+  {
+    "id": "call-finerp/1-until-successful#retries exhausted",
+    "kind": "retry",
+    "at": "src/main/mule/finerp-backend.xml:20",
+    "what": "retries exhausted"
+  },
+  {
+    "id": "call-finerp/2-choice#when 1: #[[401, 403] contains attributes.statusCode]",
+    "kind": "choice",
+    "at": "src/main/mule/finerp-backend.xml:27",
+    "what": "when 1: #[[401, 403] contains attributes.statusCode]"
+  },
+  {
+    "id": "call-finerp/2-choice#when 2: #[attributes.statusCode >= 400]",
+    "kind": "choice",
+    "at": "src/main/mule/finerp-backend.xml:27",
+    "what": "when 2: #[attributes.statusCode >= 400]"
+  },
+  {
+    "id": "call-finerp/2-choice#when 3: #[payload.COD_RETORNO == 'E023']",
+    "kind": "choice",
+    "at": "src/main/mule/finerp-backend.xml:27",
+    "what": "when 3: #[payload.COD_RETORNO == 'E023']"
+  },
+  {
+    "id": "call-finerp/2-choice#when 4: #[payload.COD_RETORNO != '000']",
+    "kind": "choice",
+    "at": "src/main/mule/finerp-backend.xml:27",
+    "what": "when 4: #[payload.COD_RETORNO != '000']"
+  },
+  {
+    "id": "call-finerp/2-choice#no condition is true",
+    "kind": "choice",
+    "at": "src/main/mule/finerp-backend.xml:27",
+    "what": "no condition is true"
+  },
+  {
+    "id": "call-finerp/1-until-successful!MULE:RETRY_EXHAUSTED",
+    "kind": "error",
+    "at": "src/main/mule/finerp-backend.xml:20",
+    "what": "MULE:RETRY_EXHAUSTED"
+  },
+  {
+    "id": "call-finerp/1-until-successful/1-request!HTTP:CONNECTIVITY",
+    "kind": "error",
+    "at": "src/main/mule/finerp-backend.xml:21",
+    "what": "HTTP:CONNECTIVITY"
+  },
+  {
+    "id": "call-finerp/1-until-successful/1-request!HTTP:TIMEOUT",
+    "kind": "error",
+    "at": "src/main/mule/finerp-backend.xml:21",
+    "what": "HTTP:TIMEOUT"
+  },
+  {
+    "id": "call-finerp/1-until-successful/1-request!HTTP:BAD_REQUEST",
+    "kind": "error",
+    "at": "src/main/mule/finerp-backend.xml:21",
+    "what": "HTTP:BAD_REQUEST or another one with the same handling (11)",
+    "types": [
+      "HTTP:BAD_REQUEST",
+      "HTTP:UNAUTHORIZED",
+      "HTTP:FORBIDDEN",
+      "HTTP:NOT_FOUND",
+      "HTTP:METHOD_NOT_ALLOWED",
+      "HTTP:NOT_ACCEPTABLE",
+      "HTTP:UNSUPPORTED_MEDIA_TYPE",
+      "HTTP:TOO_MANY_REQUESTS",
+      "HTTP:INTERNAL_SERVER_ERROR",
+      "HTTP:SERVICE_UNAVAILABLE",
+      "HTTP:PARSING"
+    ]
+  },
+  {
+    "id": "call-finerp/2-choice/1-when/1-raise-error!FINERP:AUTH_FAILED",
+    "kind": "error",
+    "at": "src/main/mule/finerp-backend.xml:29",
+    "what": "FINERP:AUTH_FAILED"
+  },
+  {
+    "id": "call-finerp/2-choice/2-when/1-raise-error!FINERP:REJECTED",
+    "kind": "error",
+    "at": "src/main/mule/finerp-backend.xml:32",
+    "what": "FINERP:REJECTED"
+  },
+  {
+    "id": "call-finerp/2-choice/4-when/1-raise-error!FINERP:REJECTED",
+    "kind": "error",
+    "at": "src/main/mule/finerp-backend.xml:38",
+    "what": "FINERP:REJECTED"
+  },
+  {
+    "id": "finerp-sapi-main#nominal",
+    "kind": "nominal",
+    "at": "src/main/mule/finerp-sapi.xml:15",
+    "what": "successful call"
+  },
+  {
+    "id": "post:\\receivables:application\\json:finerp-sapi-config#nominal",
+    "kind": "nominal",
+    "at": "src/main/mule/finerp-sapi.xml:30",
+    "what": "successful call"
+  },
+  {
+    "id": "contract:POST /receivables 201",
+    "kind": "contract",
+    "at": "work\\finerp-sapi\\contract\\openapi.yaml",
+    "what": "response 201"
+  },
+  {
+    "id": "contract:POST /receivables without X-Correlation-ID",
+    "kind": "contract",
+    "at": "work\\finerp-sapi\\contract\\openapi.yaml",
+    "what": "header X-Correlation-ID missing"
+  },
+  {
+    "id": "contract:POST /receivables without Idempotency-Key",
+    "kind": "contract",
+    "at": "work\\finerp-sapi\\contract\\openapi.yaml",
+    "what": "header Idempotency-Key missing"
+  },
+  {
+    "id": "contract:POST /receivables invalid body",
+    "kind": "contract",
+    "at": "work\\finerp-sapi\\contract\\openapi.yaml",
+    "what": "body that violates the schema"
+  }
+]

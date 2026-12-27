@@ -1,0 +1,12 @@
+(
+  $nn := function($v){ $exists($v) ? $v : null };
+  {
+    'id': $nn(vars.reservation.id),
+    'status': 'CONFIRMED',
+    'studentId': $nn(vars.request.studentId),
+    'classInfo': { 'id': $nn(vars.studioClass.id), 'title': $nn(vars.studioClass.title), 'startsAt': $nn(vars.studioClass.startsAt) },
+    'amount': $nn(vars.studioClass.price),
+    'charge': { 'id': $nn(vars.charge.id), 'status': $nn(vars.charge.status) },
+    'erpSync': $nn(vars.erpSync)
+  }
+)

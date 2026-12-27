@@ -1,0 +1,16 @@
+/* Answer of the processor to the canonical charge. An unknown status fails: an error is safer than a wrong approval. */
+(
+  $nn := function($v){ $exists($v) ? $v : null };
+  $need := function($v, $name){ $exists($v) and $v != null ? $v : $error($name & ' is missing') };  /* DataWeave fails on it, JSONata would go on */
+  $num := function($v){ $type($v) = 'string' ? ($contains($v, /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/) ? $number($v) : $error('not a number: ' & $v)) : $v };  /* DataWeave computes with a number given as text */
+  $statuses := { 'authorized': 'APPROVED', 'captured': 'APPROVED', 'declined': 'DECLINED', 'pending': 'PENDING', 'requires_action': 'PENDING' };
+  $reasons := { 'insufficient_funds': 'INSUFFICIENT_FUNDS', 'expired_card': 'CARD_EXPIRED', 'fraudulent': 'SUSPECTED_FRAUD' };
+  $status := $type(status) = 'string' ? $lookup($statuses, status) : null;
+  $known := $exists($status) and $status != null ? $status : $error('Status do processador desconhecido: ' & ($exists(status) and status != null ? $string(status) : 'nulo'));
+  $reason := $type(decline_code) = 'string' ? $lookup($reasons, decline_code) : null;
+  $merge([
+    { 'id': $nn(payment_id), 'reference': $nn(merchant_reference), 'status': $known },
+    $known = 'DECLINED' ? { 'declineReason': $exists($reason) and $reason != null ? $reason : 'OTHER' } : {},
+    { 'amount': { 'value': $num($need(amount_minor, 'amount_minor')) / 100, 'currency': $nn(currency) } }
+  ])
+)

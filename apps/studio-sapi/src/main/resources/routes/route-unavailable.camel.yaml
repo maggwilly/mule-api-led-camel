@@ -1,0 +1,26 @@
+- route:
+    id: unavailable
+    description: The studio cannot be reached or fails, after every attempt.
+    from:
+      id: from-unavailable
+      uri: direct:unavailable
+      steps:
+      - log:
+          id: log-unavailable
+          loggingLevel: ERROR
+          logName: '{{log.name}}'
+          message: request.failed ${exception.message}
+      - setBody:
+          id: unavailable-body
+          expression:
+            simple:
+              expression: '{"code":"UPSTREAM_UNAVAILABLE","message":"Estúdio indisponível; tente novamente","correlationId":${variable.correlationJson}}'
+      - setVariable:
+          id: unavailable-status
+          name: httpStatus
+          expression:
+            constant:
+              expression: '503'
+      - to:
+          id: reply-unavailable
+          uri: direct:reply

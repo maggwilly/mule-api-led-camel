@@ -1,0 +1,84 @@
+name: TC-027
+description: 'class: four attempts, then unavailable'
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      GET:
+        path: "/api/classes/cls-101"
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-027"
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      GET:
+        path: "/studio/v1/sessions/cls-101"
+        headers:
+        - name: X-Api-Key
+          value: "ce-test-studio-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-027"
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '502'
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      GET:
+        path: "/studio/v1/sessions/cls-101"
+        headers:
+        - name: X-Api-Key
+          value: "ce-test-studio-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-027"
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '502'
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      GET:
+        path: "/studio/v1/sessions/cls-101"
+        headers:
+        - name: X-Api-Key
+          value: "ce-test-studio-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-027"
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '502'
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      GET:
+        path: "/studio/v1/sessions/cls-101"
+        headers:
+        - name: X-Api-Key
+          value: "ce-test-studio-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-027"
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '502'
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        headers:
+        - name: citrus_http_status_code
+          value: "@matches('[45][0-9][0-9]')@"

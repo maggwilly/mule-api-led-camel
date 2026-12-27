@@ -1,0 +1,4 @@
+port: 8083
+env: local
+mule: {studio.timeoutMs: 2000}
+camel: {STUDIO_TIMEOUTMS: 2000, STUDIO_APIKEY: ce-test-studio-apiKey}

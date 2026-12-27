@@ -1,0 +1,179 @@
+- route:
+    id: createReceivable
+    description: Registers a receivable in the ERP. A receivable already there with the same reference is a success too.
+    from:
+      id: from-createReceivable
+      uri: direct:createReceivable
+      steps:
+      - setVariable:
+          id: keep-correlation-id
+          description: Mandatory in the contract.
+          name: correlationId
+          expression:
+            simple:
+              expression: ${header.X-Correlation-ID}
+      - setVariable:
+          id: correlation-id-for-the-bodies
+          description: Quoted and escaped, for the JSON of the refusals and errors.
+          name: correlationJson
+          expression:
+            simple:
+              expression: ${variable.correlationId} ~> ${replace('\','\\')} ~> ${replace('&quot;','\&quot;')} ~> ${quote()}
+      - setProperty:
+          id: correlation-id-for-the-logs
+          name: correlationId
+          expression:
+            simple:
+              expression: ${variable.correlationId}
+      - convertBodyTo:
+          id: read-request
+          type: java.lang.String
+      - setVariable:
+          id: keep-request
+          description: Its reference is needed after the call, the ERP does not echo it.
+          name: request
+          expression:
+            simple:
+              expression: ${body}
+      - to:
+          id: to-finerp-layout
+          uri: jsonata:mapping/receivable-to-finerp.jsonata
+          parameters:
+            inputType: JsonString
+            outputType: JsonString
+            frameBinding: '#dw'
+      - to:
+          id: register-in-the-erp
+          uri: direct:call-finerp
+      - choice:
+          id: is-status-refused
+          when:
+          - id: when-credentials-refused
+            description: A fault of our settings, which the caller cannot correct.
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} in '401,403'
+            steps:
+            - setBody:
+                id: credentials-refused-body
+                expression:
+                  simple:
+                    expression: '{"code":"UPSTREAM_AUTH_FAILED","message":"Falha de integração com o ERP","correlationId":${variable.correlationJson}}'
+            - setVariable:
+                id: credentials-refused-status
+                name: httpStatus
+                expression:
+                  constant:
+                    expression: '502'
+            - log:
+                id: log-credentials-refused
+                loggingLevel: ERROR
+                logName: '{{log.name}}'
+                message: request.failed 502 the ERP refuses the credentials of the application
+            - to:
+                id: reply-credentials-refused
+                uri: direct:reply
+            - stop:
+                id: stop-credentials-refused
+          - id: when-request-refused
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} >= 400
+            steps:
+            - setBody:
+                id: request-refused-body
+                expression:
+                  simple:
+                    expression: '{"code":"REJECTED_BY_ERP","message":"O ERP rejeitou o título","correlationId":${variable.correlationJson},"details":["FinERP rejeitou a requisição"]}'
+            - setVariable:
+                id: request-refused-status
+                name: httpStatus
+                expression:
+                  constant:
+                    expression: '422'
+            - log:
+                id: log-request-refused
+                loggingLevel: WARN
+                logName: '{{log.name}}'
+                message: request.rejected 422 REJECTED_BY_ERP
+            - to:
+                id: reply-request-refused
+                uri: direct:reply
+            - stop:
+                id: stop-request-refused
+      - setVariable:
+          id: answer-to-classify
+          name: finerpAnswer
+          expression:
+            simple:
+              expression: '{"payload":${body}}'
+      - to:
+          id: classify-answer
+          description: 'The ERP answers 200 even when it refuses: its return code decides. An empty or cut answer fails here.'
+          uri: jsonata:mapping/erp-verdict.jsonata
+          variableSend: finerpAnswer
+          variableReceive: verdict
+          parameters:
+            inputType: JsonString
+            outputType: JsonString
+      - setVariable:
+          id: keep-verdict
+          name: verdict
+          expression:
+            jsonpath:
+              expression: $.verdict
+              source: variable:verdict
+      - choice:
+          id: is-title-refused
+          when:
+          - id: when-title-refused
+            expression:
+              simple:
+                expression: ${variable.verdict} == 'rejected'
+            steps:
+            - setBody:
+                id: title-refused-body
+                expression:
+                  simple:
+                    expression: '{"code":"REJECTED_BY_ERP","message":"O ERP rejeitou o título","correlationId":${variable.correlationJson},"details":["FinERP rejeitou o título por regra de negócio"]}'
+            - setVariable:
+                id: title-refused-status
+                name: httpStatus
+                expression:
+                  constant:
+                    expression: '422'
+            - log:
+                id: log-title-refused
+                loggingLevel: WARN
+                logName: '{{log.name}}'
+                message: request.rejected 422 REJECTED_BY_ERP
+            - to:
+                id: reply-title-refused
+                uri: direct:reply
+            - stop:
+                id: stop-title-refused
+      - setBody:
+          id: answer-and-reference
+          description: The mapping reads vars.reference; the whole request stands for vars, so that the reference keeps its JSON escapes.
+          expression:
+            simple:
+              expression: '{"payload":${body},"vars":${variable.request}}'
+      - to:
+          id: to-receivable
+          uri: jsonata:mapping/finerp-to-receivable.jsonata
+          parameters:
+            inputType: JsonString
+            outputType: JsonString
+      - log:
+          id: log-receivable-registered
+          logName: '{{log.name}}'
+          message: finerp.receivable.registered ${variable.verdict} ${body}
+      - setVariable:
+          id: answer-status
+          name: httpStatus
+          expression:
+            constant:
+              expression: '201'
+      - to:
+          id: reply-to-caller
+          uri: direct:reply

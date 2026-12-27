@@ -1,0 +1,23 @@
+/* Canonical receivable to the FinERP layout: capitals without accents, limited lengths, yyyyMMdd dates, amounts in cents on 15 digits. */
+(
+  $nn := function($v){ $exists($v) ? $v : null };
+  $need := function($v, $name){ $exists($v) and $v != null ? $v : $error($name & ' is missing') };  /* DataWeave fails on it, JSONata would go on */
+  $trimmed := function($v){ $replace($v, /^\s+|\s+$/, '') };
+  $plain := function($t){ $t ~> $replace(/[áàâãä]/, 'a') ~> $replace(/[éèêë]/, 'e') ~> $replace(/[íìîï]/, 'i') ~> $replace(/[óòôõö]/, 'o') ~> $replace(/[úùûü]/, 'u') ~> $replace(/ç/, 'c') ~> $replace(/ñ/, 'n') };
+  $erpText := function($v, $name, $max){ $dwLeft($uppercase($replace($plain($lowercase($trimmed($need($v, $name)))), /\s+/, ' ')), $max) };
+  $erpDate := function($v, $name){ $dwDate($need($v, $name), 'yyyy-MM-dd', 'yyyyMMdd') };
+  $centres := { 'CLASSES': 'CC-AULAS', 'PRODUCTS': 'CC-PRODUTOS' };
+  {
+    'CD_CLIENTE': $nn(customer.document),
+    'NM_CLIENTE': $erpText(customer.name, 'customer.name', 40),
+    'DS_EMAIL': $exists(customer.email) and customer.email != null ? $lowercase(customer.email) : null,
+    'TP_TITULO': 'REC',
+    'VL_TITULO': $pad($string($dwRound($dwMul($need(amount.value, 'amount.value'), 100))), -15, '0'),
+    'DT_EMISSAO': $erpDate(issueDate, 'issueDate'),
+    'DT_VENCIMENTO': $erpDate(dueDate, 'dueDate'),
+    'NR_REFERENCIA_EXT': $nn(reference),
+    'CD_CENTRO_CUSTO': $nn($lookup($centres, $need(costCenter, 'costCenter'))),
+    'DS_HISTORICO': $erpText(description, 'description', 50),
+    'NR_AUTORIZACAO_PGTO': $nn(paymentReference)
+  }
+)

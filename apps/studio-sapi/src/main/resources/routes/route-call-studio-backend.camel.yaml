@@ -1,0 +1,72 @@
+- route:
+    id: call-studio-backend
+    description: The single exit to the studio. Reads studioMethod, studioPath, idempotencyKey and the body. 2xx and 4xx are answers, anything else is a failure and is repeated.
+    from:
+      id: from-call-studio-backend
+      uri: direct:call-studio-backend
+      steps:
+      - removeHeaders:
+          id: drop-caller-headers
+          pattern: '*'
+      - setHeader:
+          id: studio-http-method
+          name: CamelHttpMethod
+          expression:
+            simple:
+              expression: ${variable.studioMethod}
+      - setHeader:
+          id: studio-http-path
+          description: Joined to the base path with a single slash.
+          name: CamelHttpPath
+          expression:
+            simple:
+              expression: ${variable.studioPath}
+      - setHeader:
+          id: studio-api-key
+          name: X-Api-Key
+          expression:
+            constant:
+              expression: '{{studio.apiKey}}'
+      - setHeader:
+          id: sent-correlation-id
+          name: X-Correlation-ID
+          expression:
+            simple:
+              expression: ${variable.correlationId}
+      - choice:
+          id: has-idempotency-key
+          when:
+          - id: when-idempotency-key
+            expression:
+              simple:
+                expression: ${variable.idempotencyKey} != null
+            steps:
+            - setHeader:
+                id: sent-idempotency-key
+                name: Idempotency-Key
+                expression:
+                  simple:
+                    expression: ${variable.idempotencyKey}
+      - choice:
+          id: has-body
+          when:
+          - id: when-body
+            expression:
+              simple:
+                expression: ${body} != null
+            steps:
+            - setHeader:
+                id: sent-content-type
+                name: Content-Type
+                expression:
+                  constant:
+                    expression: application/json; charset=UTF-8
+      - to:
+          id: send-to-studio
+          uri: '{{studio.protocol}}://{{studio.host}}:{{studio.port}}{{studio.basePath}}'
+          parameters:
+            okStatusCodeRange: 200-299,400-499
+            responseTimeout: '{{studio.timeoutMs}}'
+      - convertBodyTo:
+          id: read-studio-answer
+          type: java.lang.String

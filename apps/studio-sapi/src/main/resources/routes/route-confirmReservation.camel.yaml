@@ -1,0 +1,75 @@
+- route:
+    id: confirmReservation
+    description: Turns a held reservation into an enrollment.
+    from:
+      id: from-confirmReservation
+      uri: direct:confirmReservation
+      steps:
+      - setVariable:
+          id: keep-correlation-id-confirmReservation
+          description: Mandatory in the contract.
+          name: correlationId
+          expression:
+            simple:
+              expression: ${header.X-Correlation-ID}
+      - setVariable:
+          id: correlation-id-for-the-bodies-confirmReservation
+          description: Quoted and escaped, for the JSON of the refusals and errors.
+          name: correlationJson
+          expression:
+            simple:
+              expression: ${variable.correlationId} ~> ${replace('\','\\')} ~> ${replace('&quot;','\&quot;')} ~> ${quote()}
+      - setProperty:
+          id: correlation-id-for-the-logs-confirmReservation
+          name: correlationId
+          expression:
+            simple:
+              expression: ${variable.correlationId}
+      - setVariable:
+          id: keep-idempotency-key-confirmReservation
+          name: idempotencyKey
+          expression:
+            simple:
+              expression: ${header.Idempotency-Key}
+      - setBody:
+          id: no-body-confirmReservation
+          expression:
+            simple:
+              expression: ${null}
+      - setVariable:
+          id: studio-method-confirmReservation
+          name: studioMethod
+          expression:
+            constant:
+              expression: POST
+      - setVariable:
+          id: studio-path-confirmReservation
+          name: studioPath
+          expression:
+            simple:
+              expression: /v1/bookings/${header.reservationId}/confirm
+      - to:
+          id: call-studio-confirmReservation
+          uri: direct:call-studio-backend
+      - to:
+          id: check-answer-confirmReservation
+          uri: direct:check-studio-answer
+      - to:
+          id: to-reservation-confirmReservation
+          uri: jsonata:mapping/booking-to-reservation.jsonata
+          parameters:
+            inputType: JsonString
+            outputType: JsonString
+      - log:
+          id: log-reservation-confirmed
+          logName: '{{log.name}}'
+          message: studio.reservation.confirmed ${body}
+      - setVariable:
+          id: answer-status-confirmReservation
+          name: httpStatus
+          expression:
+            constant:
+              expression: '200'
+      - to:
+          id: reply-to-caller-confirmReservation
+          uri: direct:reply

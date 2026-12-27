@@ -1,0 +1,207 @@
+[
+  {
+    "id": "call-studio-backend/1-until-successful#success after a failure",
+    "kind": "retry",
+    "at": "src/main/mule/studio-backend.xml:18",
+    "what": "success after a failure"
+  },
+  {
+    "id": "call-studio-backend/1-until-successful#retries exhausted",
+    "kind": "retry",
+    "at": "src/main/mule/studio-backend.xml:18",
+    "what": "retries exhausted"
+  },
+  {
+    "id": "call-studio-backend/2-choice#when 1: #[attributes.statusCode == 404]",
+    "kind": "choice",
+    "at": "src/main/mule/studio-backend.xml:26",
+    "what": "when 1: #[attributes.statusCode == 404]"
+  },
+  {
+    "id": "call-studio-backend/2-choice#when 2: #[attributes.statusCode == 409]",
+    "kind": "choice",
+    "at": "src/main/mule/studio-backend.xml:26",
+    "what": "when 2: #[attributes.statusCode == 409]"
+  },
+  {
+    "id": "call-studio-backend/2-choice#when 3: #[attributes.statusCode >= 400]",
+    "kind": "choice",
+    "at": "src/main/mule/studio-backend.xml:26",
+    "what": "when 3: #[attributes.statusCode >= 400]"
+  },
+  {
+    "id": "call-studio-backend/2-choice#no condition is true",
+    "kind": "choice",
+    "at": "src/main/mule/studio-backend.xml:26",
+    "what": "no condition is true"
+  },
+  {
+    "id": "call-studio-backend/1-until-successful!MULE:RETRY_EXHAUSTED",
+    "kind": "error",
+    "at": "src/main/mule/studio-backend.xml:18",
+    "what": "MULE:RETRY_EXHAUSTED"
+  },
+  {
+    "id": "call-studio-backend/1-until-successful/1-request!HTTP:CONNECTIVITY",
+    "kind": "error",
+    "at": "src/main/mule/studio-backend.xml:19",
+    "what": "HTTP:CONNECTIVITY"
+  },
+  {
+    "id": "call-studio-backend/1-until-successful/1-request!HTTP:TIMEOUT",
+    "kind": "error",
+    "at": "src/main/mule/studio-backend.xml:19",
+    "what": "HTTP:TIMEOUT"
+  },
+  {
+    "id": "call-studio-backend/1-until-successful/1-request!HTTP:BAD_REQUEST",
+    "kind": "error",
+    "at": "src/main/mule/studio-backend.xml:19",
+    "what": "HTTP:BAD_REQUEST or another one with the same handling (11)",
+    "types": [
+      "HTTP:BAD_REQUEST",
+      "HTTP:UNAUTHORIZED",
+      "HTTP:FORBIDDEN",
+      "HTTP:NOT_FOUND",
+      "HTTP:METHOD_NOT_ALLOWED",
+      "HTTP:NOT_ACCEPTABLE",
+      "HTTP:UNSUPPORTED_MEDIA_TYPE",
+      "HTTP:TOO_MANY_REQUESTS",
+      "HTTP:INTERNAL_SERVER_ERROR",
+      "HTTP:SERVICE_UNAVAILABLE",
+      "HTTP:PARSING"
+    ]
+  },
+  {
+    "id": "call-studio-backend/2-choice/1-when/1-raise-error!STUDIO:NOT_FOUND",
+    "kind": "error",
+    "at": "src/main/mule/studio-backend.xml:28",
+    "what": "STUDIO:NOT_FOUND"
+  },
+  {
+    "id": "call-studio-backend/2-choice/2-when/1-raise-error!STUDIO:CONFLICT",
+    "kind": "error",
+    "at": "src/main/mule/studio-backend.xml:31",
+    "what": "STUDIO:CONFLICT"
+  },
+  {
+    "id": "call-studio-backend/2-choice/3-when/1-raise-error!STUDIO:REJECTED",
+    "kind": "error",
+    "at": "src/main/mule/studio-backend.xml:34",
+    "what": "STUDIO:REJECTED"
+  },
+  {
+    "id": "studio-sapi-main#nominal",
+    "kind": "nominal",
+    "at": "src/main/mule/studio-sapi.xml:15",
+    "what": "successful call"
+  },
+  {
+    "id": "get:\\students\\(studentId):studio-sapi-config#nominal",
+    "kind": "nominal",
+    "at": "src/main/mule/studio-sapi.xml:30",
+    "what": "successful call"
+  },
+  {
+    "id": "get:\\classes\\(classId):studio-sapi-config#nominal",
+    "kind": "nominal",
+    "at": "src/main/mule/studio-sapi.xml:40",
+    "what": "successful call"
+  },
+  {
+    "id": "post:\\reservations:application\\json:studio-sapi-config#nominal",
+    "kind": "nominal",
+    "at": "src/main/mule/studio-sapi.xml:50",
+    "what": "successful call"
+  },
+  {
+    "id": "delete:\\reservations\\(reservationId):studio-sapi-config#nominal",
+    "kind": "nominal",
+    "at": "src/main/mule/studio-sapi.xml:68",
+    "what": "successful call"
+  },
+  {
+    "id": "post:\\reservations\\(reservationId)\\confirmation:studio-sapi-config#nominal",
+    "kind": "nominal",
+    "at": "src/main/mule/studio-sapi.xml:85",
+    "what": "successful call"
+  },
+  {
+    "id": "contract:GET /students/{studentId} 200",
+    "kind": "contract",
+    "at": "work\\studio-sapi\\contract\\openapi.yaml",
+    "what": "response 200"
+  },
+  {
+    "id": "contract:GET /students/{studentId} without X-Correlation-ID",
+    "kind": "contract",
+    "at": "work\\studio-sapi\\contract\\openapi.yaml",
+    "what": "header X-Correlation-ID missing"
+  },
+  {
+    "id": "contract:GET /classes/{classId} 200",
+    "kind": "contract",
+    "at": "work\\studio-sapi\\contract\\openapi.yaml",
+    "what": "response 200"
+  },
+  {
+    "id": "contract:GET /classes/{classId} without X-Correlation-ID",
+    "kind": "contract",
+    "at": "work\\studio-sapi\\contract\\openapi.yaml",
+    "what": "header X-Correlation-ID missing"
+  },
+  {
+    "id": "contract:POST /reservations 201",
+    "kind": "contract",
+    "at": "work\\studio-sapi\\contract\\openapi.yaml",
+    "what": "response 201"
+  },
+  {
+    "id": "contract:POST /reservations without X-Correlation-ID",
+    "kind": "contract",
+    "at": "work\\studio-sapi\\contract\\openapi.yaml",
+    "what": "header X-Correlation-ID missing"
+  },
+  {
+    "id": "contract:POST /reservations without Idempotency-Key",
+    "kind": "contract",
+    "at": "work\\studio-sapi\\contract\\openapi.yaml",
+    "what": "header Idempotency-Key missing"
+  },
+  {
+    "id": "contract:POST /reservations invalid body",
+    "kind": "contract",
+    "at": "work\\studio-sapi\\contract\\openapi.yaml",
+    "what": "body that violates the schema"
+  },
+  {
+    "id": "contract:DELETE /reservations/{reservationId} 204",
+    "kind": "contract",
+    "at": "work\\studio-sapi\\contract\\openapi.yaml",
+    "what": "response 204"
+  },
+  {
+    "id": "contract:DELETE /reservations/{reservationId} without X-Correlation-ID",
+    "kind": "contract",
+    "at": "work\\studio-sapi\\contract\\openapi.yaml",
+    "what": "header X-Correlation-ID missing"
+  },
+  {
+    "id": "contract:POST /reservations/{reservationId}/confirmation 200",
+    "kind": "contract",
+    "at": "work\\studio-sapi\\contract\\openapi.yaml",
+    "what": "response 200"
+  },
+  {
+    "id": "contract:POST /reservations/{reservationId}/confirmation without X-Correlation-ID",
+    "kind": "contract",
+    "at": "work\\studio-sapi\\contract\\openapi.yaml",
+    "what": "header X-Correlation-ID missing"
+  },
+  {
+    "id": "contract:POST /reservations/{reservationId}/confirmation without Idempotency-Key",
+    "kind": "contract",
+    "at": "work\\studio-sapi\\contract\\openapi.yaml",
+    "what": "header Idempotency-Key missing"
+  }
+]

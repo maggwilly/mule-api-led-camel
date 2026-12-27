@@ -1,0 +1,15 @@
+(
+  $nn := function($v){ $exists($v) ? $v : null };
+  $trimmed := function($v){ $exists($v) and $v != null ? $replace($v, /^\s+|\s+$/, '') : null };
+  /* DataWeave fails when a number is missing; JSONata would go on and answer 0 seats */
+  $number_ := function($v, $name){ $type($v) = 'number' ? $v : $error($name & ' is not a number') };
+  {
+    'id': $nn(id),
+    'title': $trimmed(name),
+    'modality': $exists(kind) and kind != null ? $uppercase(kind) : null,
+    'startsAt': $nn(starts_at),
+    'capacity': $nn(capacity),
+    'availableSeats': $max([$number_(capacity, 'capacity') - $number_(booked, 'booked'), 0]),
+    'price': { 'value': $dwMul($number_(price_cents, 'price_cents'), 0.01), 'currency': 'BRL' }
+  }
+)

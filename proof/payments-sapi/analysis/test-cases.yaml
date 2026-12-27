@@ -1,0 +1,3056 @@
+port: 8085
+servers:
+  processor:
+    port: 9090
+cases:
+- id: TC-001
+  title: 'charge approved: cents, lower-case method, upper-case descriptor'
+  covers:
+  - payments-sapi-main#nominal
+  - post:\charges:application\json:payments-sapi-config#nominal
+  - call-processor/2-choice#no condition is true
+  - contract:POST /charges 201
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-001
+      Idempotency-Key: charge-tc-001
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-001
+      Idempotency-Key: charge-tc-001
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 15000
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 150
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-001
+- id: TC-002
+  title: amount 19.99
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-002
+      Idempotency-Key: charge-tc-002
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 19.99
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-002
+      Idempotency-Key: charge-tc-002
+    body:
+      amount_minor: 1999
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 1999
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 19.99
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-002
+- id: TC-003
+  title: amount 0.07
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-003
+      Idempotency-Key: charge-tc-003
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 0.07
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-003
+      Idempotency-Key: charge-tc-003
+    body:
+      amount_minor: 7
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 7
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 0.07
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-003
+- id: TC-004
+  title: amount 0.01
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-004
+      Idempotency-Key: charge-tc-004
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 0.01
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-004
+      Idempotency-Key: charge-tc-004
+    body:
+      amount_minor: 1
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 1
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 0.01
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-004
+- id: TC-005
+  title: amount 8.29
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-005
+      Idempotency-Key: charge-tc-005
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 8.29
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-005
+      Idempotency-Key: charge-tc-005
+    body:
+      amount_minor: 829
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 829
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 8.29
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-005
+- id: TC-006
+  title: amount 1.1
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-006
+      Idempotency-Key: charge-tc-006
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 1.1
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-006
+      Idempotency-Key: charge-tc-006
+    body:
+      amount_minor: 110
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 110
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 1.1
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-006
+- id: TC-007
+  title: amount 1234567.89
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-007
+      Idempotency-Key: charge-tc-007
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 1234567.89
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-007
+      Idempotency-Key: charge-tc-007
+    body:
+      amount_minor: 123456789
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 123456789
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 1234567.89
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-007
+- id: TC-008
+  title: PIX, without a token
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-008
+      Idempotency-Key: charge-tc-008
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: PIX
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-008
+      Idempotency-Key: charge-tc-008
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: pix
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: pending
+        amount_minor: 15000
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: PENDING
+      amount:
+        value: 150
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-008
+- id: TC-009
+  title: 'card without a token: sent without it'
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-009
+      Idempotency-Key: charge-tc-009
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-009
+      Idempotency-Key: charge-tc-009
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 15000
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 150
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-009
+- id: TC-010
+  title: 'empty token: sent empty'
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-010
+      Idempotency-Key: charge-tc-010
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: ''
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-010
+      Idempotency-Key: charge-tc-010
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: ''
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 15000
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 150
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-010
+- id: TC-011
+  title: 'descriptor of 22 characters: whole'
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-011
+      Idempotency-Key: charge-tc-011
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: abcdefghijklmnopqrstuv
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-011
+      Idempotency-Key: charge-tc-011
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: ABCDEFGHIJKLMNOPQRSTUV
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 15000
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 150
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-011
+- id: TC-012
+  title: 'descriptor of 23 characters: cut'
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-012
+      Idempotency-Key: charge-tc-012
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: abcdefghijklmnopqrstuvw
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-012
+      Idempotency-Key: charge-tc-012
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: ABCDEFGHIJKLMNOPQRSTUV
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 15000
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 150
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-012
+- id: TC-013
+  title: descriptor cut after a space
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-013
+      Idempotency-Key: charge-tc-013
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: Matrícula Yoga Intenso para iniciantes
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-013
+      Idempotency-Key: charge-tc-013
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: MATRÍCULA YOGA INTENSO
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 15000
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 150
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-013
+- id: TC-014
+  title: descriptor with a sharp s, longer once in capitals
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-014
+      Idempotency-Key: charge-tc-014
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: Straße Yoga Kurs abends
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-014
+      Idempotency-Key: charge-tc-014
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: STRASSE YOGA KURS ABEN
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 15000
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 150
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-014
+- id: TC-015
+  title: descriptor with emoji that are cut
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-015
+      Idempotency-Key: charge-tc-015
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: 🧘 yoga 🧘🧘 aula de terça à noite
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-015
+      Idempotency-Key: charge-tc-015
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: 🧘 YOGA 🧘🧘 AULA DE T
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 15000
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 150
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-015
+- id: TC-016
+  title: empty descriptor
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-016
+      Idempotency-Key: charge-tc-016
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: '   '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-016
+      Idempotency-Key: charge-tc-016
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: ''
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 15000
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 150
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-016
+- id: TC-017
+  title: 'customer sent as received: spaces, quotes, empty id'
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-017
+      Idempotency-Key: charge-tc-017
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: ''
+        name: ' "Zé"  \ D''Ávila & Cia '
+        email: ze@example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-017
+      Idempotency-Key: charge-tc-017
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: ''
+        name: ' "Zé"  \ D''Ávila & Cia '
+        email: ze@example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 15000
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 150
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-017
+- id: TC-018
+  title: 'processor status captured: APPROVED'
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-018
+      Idempotency-Key: charge-tc-018
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-018
+      Idempotency-Key: charge-tc-018
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 200
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: captured
+        amount_minor: 15000
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 150
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-018
+- id: TC-019
+  title: 'processor status requires_action: PENDING'
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-019
+      Idempotency-Key: charge-tc-019
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-019
+      Idempotency-Key: charge-tc-019
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 200
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: requires_action
+        amount_minor: 15000
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: PENDING
+      amount:
+        value: 150
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-019
+- id: TC-020
+  title: 'card refused (402): answered 201, declined'
+  covers:
+  - 'call-processor/2-choice#when 1: #[attributes.statusCode == 402]'
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-020
+      Idempotency-Key: charge-tc-020
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-020
+      Idempotency-Key: charge-tc-020
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 402
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: declined
+        amount_minor: 15000
+        currency: BRL
+        decline_code: insufficient_funds
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: DECLINED
+      amount:
+        value: 150
+        currency: BRL
+      declineReason: INSUFFICIENT_FUNDS
+    headers:
+      X-Correlation-ID: corr-tc-020
+- id: TC-021
+  title: 'refusal expired_card: CARD_EXPIRED'
+  covers:
+  - 'call-processor/2-choice#when 1: #[attributes.statusCode == 402]'
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-021
+      Idempotency-Key: charge-tc-021
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-021
+      Idempotency-Key: charge-tc-021
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 402
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: declined
+        amount_minor: 15000
+        currency: BRL
+        decline_code: expired_card
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: DECLINED
+      amount:
+        value: 150
+        currency: BRL
+      declineReason: CARD_EXPIRED
+    headers:
+      X-Correlation-ID: corr-tc-021
+- id: TC-022
+  title: 'refusal fraudulent: SUSPECTED_FRAUD'
+  covers:
+  - 'call-processor/2-choice#when 1: #[attributes.statusCode == 402]'
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-022
+      Idempotency-Key: charge-tc-022
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-022
+      Idempotency-Key: charge-tc-022
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 402
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: declined
+        amount_minor: 15000
+        currency: BRL
+        decline_code: fraudulent
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: DECLINED
+      amount:
+        value: 150
+        currency: BRL
+      declineReason: SUSPECTED_FRAUD
+    headers:
+      X-Correlation-ID: corr-tc-022
+- id: TC-023
+  title: 'refusal do_not_honor: OTHER'
+  covers:
+  - 'call-processor/2-choice#when 1: #[attributes.statusCode == 402]'
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-023
+      Idempotency-Key: charge-tc-023
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-023
+      Idempotency-Key: charge-tc-023
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 402
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: declined
+        amount_minor: 15000
+        currency: BRL
+        decline_code: do_not_honor
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: DECLINED
+      amount:
+        value: 150
+        currency: BRL
+      declineReason: OTHER
+    headers:
+      X-Correlation-ID: corr-tc-023
+- id: TC-024
+  title: refusal without a code
+  covers:
+  - 'call-processor/2-choice#when 1: #[attributes.statusCode == 402]'
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-024
+      Idempotency-Key: charge-tc-024
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-024
+      Idempotency-Key: charge-tc-024
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 402
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: declined
+        amount_minor: 15000
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: DECLINED
+      amount:
+        value: 150
+        currency: BRL
+      declineReason: OTHER
+    headers:
+      X-Correlation-ID: corr-tc-024
+- id: TC-025
+  title: refusal announced with HTTP 200
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-025
+      Idempotency-Key: charge-tc-025
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-025
+      Idempotency-Key: charge-tc-025
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 200
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: declined
+        amount_minor: 15000
+        currency: BRL
+        decline_code: null
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: DECLINED
+      amount:
+        value: 150
+        currency: BRL
+      declineReason: OTHER
+    headers:
+      X-Correlation-ID: corr-tc-025
+- id: TC-026
+  title: 'decline code on an approved charge: ignored'
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-026
+      Idempotency-Key: charge-tc-026
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-026
+      Idempotency-Key: charge-tc-026
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 15000
+        currency: BRL
+        decline_code: fraudulent
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 150
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-026
+- id: TC-027
+  title: '402 without the amount: internal error'
+  covers:
+  - 'call-processor/2-choice#when 1: #[attributes.statusCode == 402]'
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-027
+      Idempotency-Key: charge-tc-027
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-027
+      Idempotency-Key: charge-tc-027
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 402
+      body:
+        payment_id: pay-1
+        merchant_reference: rsv-9f2a
+        status: declined
+  then:
+    error: true
+- id: TC-028
+  title: 'charged without an identifier: answered with a null id'
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-028
+      Idempotency-Key: charge-tc-028
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-028
+      Idempotency-Key: charge-tc-028
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 15000
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: null
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 150
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-028
+- id: TC-029
+  title: 'unknown processor status: internal error'
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-029
+      Idempotency-Key: charge-tc-029
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-029
+      Idempotency-Key: charge-tc-029
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: refunded
+        amount_minor: 15000
+        currency: BRL
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-030
+  title: 'answer without a status: internal error'
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-030
+      Idempotency-Key: charge-tc-030
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-030
+      Idempotency-Key: charge-tc-030
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        amount_minor: 15000
+        currency: BRL
+  then:
+    error: true
+- id: TC-031
+  title: 'charged without an amount: internal error'
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-031
+      Idempotency-Key: charge-tc-031
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-031
+      Idempotency-Key: charge-tc-031
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        currency: BRL
+  then:
+    error: true
+- id: TC-032
+  title: 'charged with an empty answer: internal error'
+  covers:
+  - post:\charges:application\json:payments-sapi-config#nominal
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-032
+      Idempotency-Key: charge-tc-032
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-032
+      Idempotency-Key: charge-tc-032
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+  then:
+    error: true
+- id: TC-033
+  title: data refused by the processor
+  covers:
+  - 'call-processor/2-choice#when 2: #[attributes.statusCode >= 400]'
+  - call-processor/2-choice/2-when/1-raise-error!PAYMENTS:REJECTED
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-033
+      Idempotency-Key: charge-tc-033
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-033
+      Idempotency-Key: charge-tc-033
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 400
+      body:
+        message: x
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    status: 422
+    body:
+      code: REJECTED_BY_PROCESSOR
+      message: O processador rejeitou os dados da cobrança
+      correlationId: corr-tc-033
+      details:
+      - Processador rejeitou a cobrança por dados inválidos
+    headers:
+      X-Correlation-ID: corr-tc-033
+- id: TC-034
+  title: 'processor answers 401: refused, not retried'
+  covers:
+  - 'call-processor/2-choice#when 2: #[attributes.statusCode >= 400]'
+  - call-processor/2-choice/2-when/1-raise-error!PAYMENTS:REJECTED
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-034
+      Idempotency-Key: charge-tc-034
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-034
+      Idempotency-Key: charge-tc-034
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 401
+      body:
+        message: x
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    status: 422
+    body:
+      code: REJECTED_BY_PROCESSOR
+      message: O processador rejeitou os dados da cobrança
+      correlationId: corr-tc-034
+      details:
+      - Processador rejeitou a cobrança por dados inválidos
+    headers:
+      X-Correlation-ID: corr-tc-034
+- id: TC-035
+  title: 'processor answers 409: refused, not retried'
+  covers:
+  - 'call-processor/2-choice#when 2: #[attributes.statusCode >= 400]'
+  - call-processor/2-choice/2-when/1-raise-error!PAYMENTS:REJECTED
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-035
+      Idempotency-Key: charge-tc-035
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-035
+      Idempotency-Key: charge-tc-035
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 409
+      body:
+        message: x
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    status: 422
+    body:
+      code: REJECTED_BY_PROCESSOR
+      message: O processador rejeitou os dados da cobrança
+      correlationId: corr-tc-035
+      details:
+      - Processador rejeitou a cobrança por dados inválidos
+    headers:
+      X-Correlation-ID: corr-tc-035
+- id: TC-036
+  title: 'processor answers 429: refused, not retried'
+  covers:
+  - 'call-processor/2-choice#when 2: #[attributes.statusCode >= 400]'
+  - call-processor/2-choice/2-when/1-raise-error!PAYMENTS:REJECTED
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-036
+      Idempotency-Key: charge-tc-036
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-036
+      Idempotency-Key: charge-tc-036
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 429
+      body:
+        message: x
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    status: 422
+    body:
+      code: REJECTED_BY_PROCESSOR
+      message: O processador rejeitou os dados da cobrança
+      correlationId: corr-tc-036
+      details:
+      - Processador rejeitou a cobrança por dados inválidos
+    headers:
+      X-Correlation-ID: corr-tc-036
+- id: TC-037
+  title: 'one failure, then an answer: same key'
+  covers:
+  - call-processor/1-until-successful#success after a failure
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-037
+      Idempotency-Key: charge-tc-037
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-037
+      Idempotency-Key: charge-tc-037
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 503
+      body:
+        message: x
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-037
+      Idempotency-Key: charge-tc-037
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 15000
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 150
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-037
+- id: TC-038
+  title: four attempts, then unavailable
+  covers:
+  - call-processor/1-until-successful#retries exhausted
+  - call-processor/1-until-successful!MULE:RETRY_EXHAUSTED
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-038
+      Idempotency-Key: charge-tc-038
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-038
+      Idempotency-Key: charge-tc-038
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    times: 4
+    respond:
+      status: 500
+      body:
+        message: x
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-039
+  title: processor unreachable
+  covers:
+  - call-processor/1-until-successful/1-request!HTTP:CONNECTIVITY
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-039
+      Idempotency-Key: charge-tc-039
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    down: true
+  then:
+    error: true
+- id: TC-040
+  title: 'processor too slow, then the charge: same key'
+  covers:
+  - call-processor/1-until-successful/1-request!HTTP:TIMEOUT
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-040
+      Idempotency-Key: charge-tc-040
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-040
+      Idempotency-Key: charge-tc-040
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 15000
+        currency: BRL
+      delay: 2400
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-040
+      Idempotency-Key: charge-tc-040
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 15000
+        currency: BRL
+  then:
+    status: 201
+    body:
+      id: pay-7c1d
+      reference: rsv-9f2a
+      status: APPROVED
+      amount:
+        value: 150
+        currency: BRL
+    headers:
+      X-Correlation-ID: corr-tc-040
+- id: TC-041
+  title: 'processor too slow, then 409: refused although the charge may exist'
+  covers:
+  - call-processor/1-until-successful/1-request!HTTP:TIMEOUT
+  - 'call-processor/2-choice#when 2: #[attributes.statusCode >= 400]'
+  - call-processor/2-choice/2-when/1-raise-error!PAYMENTS:REJECTED
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-041
+      Idempotency-Key: charge-tc-041
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-041
+      Idempotency-Key: charge-tc-041
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 15000
+        currency: BRL
+      delay: 2400
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-041
+      Idempotency-Key: charge-tc-041
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 409
+      body:
+        message: x
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    status: 422
+    body:
+      code: REJECTED_BY_PROCESSOR
+      message: O processador rejeitou os dados da cobrança
+      correlationId: corr-tc-041
+      details:
+      - Processador rejeitou a cobrança por dados inválidos
+    headers:
+      X-Correlation-ID: corr-tc-041
+- id: TC-042
+  title: 'processor too slow, then 429: refused although the charge may exist'
+  covers:
+  - call-processor/1-until-successful/1-request!HTTP:TIMEOUT
+  - 'call-processor/2-choice#when 2: #[attributes.statusCode >= 400]'
+  - call-processor/2-choice/2-when/1-raise-error!PAYMENTS:REJECTED
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-042
+      Idempotency-Key: charge-tc-042
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-042
+      Idempotency-Key: charge-tc-042
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 201
+      body:
+        payment_id: pay-7c1d
+        merchant_reference: rsv-9f2a
+        status: authorized
+        amount_minor: 15000
+        currency: BRL
+      delay: 2400
+  - server: processor
+    method: POST
+    path: /processor/v1/payments
+    headers:
+      Authorization: Bearer ce-test-processor-apiKey
+      X-Correlation-ID: corr-tc-042
+      Idempotency-Key: charge-tc-042
+    body:
+      amount_minor: 15000
+      currency: BRL
+      merchant_reference: rsv-9f2a
+      customer:
+        external_id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      payment_method:
+        kind: card_token
+        card_token: tok_abc123
+      statement_descriptor: VINYASA ÀS TERÇAS
+    respond:
+      status: 429
+      body:
+        message: x
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    status: 422
+    body:
+      code: REJECTED_BY_PROCESSOR
+      message: O processador rejeitou os dados da cobrança
+      correlationId: corr-tc-042
+      details:
+      - Processador rejeitou a cobrança por dados inválidos
+    headers:
+      X-Correlation-ID: corr-tc-042
+- id: TC-043
+  title: required field missing
+  covers:
+  - contract:POST /charges invalid body
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-043
+      Idempotency-Key: charge-tc-043
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+  backend:
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-044
+  title: unknown payment method
+  covers:
+  - contract:POST /charges invalid body
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-044
+      Idempotency-Key: charge-tc-044
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: BOLETO
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-045
+  title: null token
+  covers:
+  - contract:POST /charges invalid body
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-045
+      Idempotency-Key: charge-tc-045
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: PIX
+        token: null
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-046
+  title: currency not supported
+  covers:
+  - contract:POST /charges invalid body
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-046
+      Idempotency-Key: charge-tc-046
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: USD
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-047
+  title: amount of zero
+  covers:
+  - contract:POST /charges invalid body
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-047
+      Idempotency-Key: charge-tc-047
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 0
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-048
+  title: amount with three decimals
+  covers:
+  - contract:POST /charges invalid body
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-048
+      Idempotency-Key: charge-tc-048
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 1.255
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-049
+  title: amount sent as text
+  covers:
+  - contract:POST /charges invalid body
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-049
+      Idempotency-Key: charge-tc-049
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: '150'
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-050
+  title: description of 81 characters
+  covers:
+  - contract:POST /charges invalid body
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-050
+      Idempotency-Key: charge-tc-050
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  backend:
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-051
+  title: unknown field
+  covers:
+  - contract:POST /charges invalid body
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-051
+      Idempotency-Key: charge-tc-051
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+      coupon: X
+  backend:
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-052
+  title: null name
+  covers:
+  - contract:POST /charges invalid body
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-052
+      Idempotency-Key: charge-tc-052
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: null
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-053
+  title: e-mail without a domain
+  covers:
+  - contract:POST /charges invalid body
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-053
+      Idempotency-Key: charge-tc-053
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: ana
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-054
+  title: body that is not JSON
+  covers:
+  - contract:POST /charges invalid body
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-054
+      Idempotency-Key: charge-tc-054
+    body: '{"reference": '
+  backend:
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-055
+  title: 'idempotency key missing: nothing is charged'
+  covers:
+  - contract:POST /charges without Idempotency-Key
+  - contract:POST /charges without Idempotency-Key
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-055
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-056
+  title: 'idempotency key too short: nothing is charged'
+  covers:
+  - contract:POST /charges invalid body
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      X-Correlation-ID: corr-tc-056
+      Idempotency-Key: short
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-057
+  title: correlation identifier missing, one is generated
+  covers:
+  - contract:POST /charges without X-Correlation-ID
+  - contract:POST /charges without X-Correlation-ID
+  when:
+    method: POST
+    path: /api/charges
+    headers:
+      Idempotency-Key: charge-tc-057
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo da Conceição
+        email: Ana@Example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok_abc123
+      description: ' Vinyasa às terças '
+  backend:
+  - server: processor
+    noCall: true
+    wait: 700
+  then:
+    error: true
+waived:
+- id: call-processor/1-until-successful/1-request!HTTP:BAD_REQUEST
+  reason: 'the response validator accepts 400..499: no 4xx raises an HTTP error, they are tested through the choice that follows'

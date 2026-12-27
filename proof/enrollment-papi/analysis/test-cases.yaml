@@ -1,0 +1,3616 @@
+port: 8082
+servers:
+  studio:
+    port: 8083
+  payments:
+    port: 8085
+  finerp:
+    port: 8084
+cases:
+- id: TC-001
+  title: paid enrolment, ERP synchronised
+  covers:
+  - load-student-and-class/4-choice#no condition is true
+  - load-student-and-class/9-choice#no condition is true
+  - check-eligibility/2-choice#no condition is true
+  - reserve-seat/4-choice#no condition is true
+  - charge-student/4-choice#no condition is true
+  - charge-student/6-choice#no condition is true
+  - confirm-reservation/4-choice#no condition is true
+  - sync-receivable/4-choice#no condition is true
+  - call-studio-sapi/2-choice#no condition is true
+  - call-payments-sapi/2-choice#no condition is true
+  - call-finerp-sapi/2-choice#no condition is true
+  - enrollment-papi-main#nominal
+  - post:\enrollments:application\json:enrollment-papi-config#nominal
+  - contract:POST /enrollments 201
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-001
+      Idempotency-Key: enroll-tc-001
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-001
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-001
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-001
+      Idempotency-Key: enroll-tc-001:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: HELD
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-001
+      Idempotency-Key: enroll-tc-001:charge
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula Vinyasa Iniciante
+    respond:
+      status: 201
+      body:
+        id: pay-7c1d
+        reference: rsv-9f2a
+        status: APPROVED
+        amount:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-001
+      Idempotency-Key: enroll-tc-001:confirm
+    respond:
+      status: 200
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: CONFIRMED
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: finerp
+    method: POST
+    path: /api/receivables
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-001
+      Idempotency-Key: enroll-tc-001:receivable
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana Exemplo
+        email: ana@example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      dueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante
+      paymentReference: pay-7c1d
+    respond:
+      status: 201
+      body:
+        id: rcv-000123
+        reference: rsv-9f2a
+        status: OPEN
+        erpDocumentNumber: '000123'
+  then:
+    status: 201
+    body:
+      id: rsv-9f2a
+      status: CONFIRMED
+      studentId: stu-001
+      classInfo:
+        id: cls-101
+        title: Vinyasa Iniciante
+        startsAt: '2099-12-01T07:00:00-03:00'
+      amount:
+        value: 150
+        currency: BRL
+      charge:
+        id: pay-7c1d
+        status: APPROVED
+      erpSync:
+        status: SYNCED
+        receivableId: rcv-000123
+    headers:
+      X-Correlation-ID: corr-tc-001
+- id: TC-002
+  title: long title cut at 80 and 60 characters, accents, emoji, quotes, null e-mail, decimal price
+  covers:
+  - enrollment-papi-main#nominal
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-002
+      Idempotency-Key: enroll-tc-002
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-002
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: José  D'Ávila "Zé"
+        email: null
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-002
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Aula 🧘 de Yoga Restaurativa com Meditação Guiada, Respiração "Consciente" e Alongamento Profundo para Iniciantes
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 1
+        price:
+          value: 129.9
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-002
+      Idempotency-Key: enroll-tc-002:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: HELD
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-002
+      Idempotency-Key: enroll-tc-002:charge
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 129.9
+        currency: BRL
+      customer:
+        id: stu-001
+        name: José  D'Ávila "Zé"
+        email: null
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula Aula 🧘 de Yoga Restaurativa com Meditação Guiada, Respiração "Conscie
+    respond:
+      status: 201
+      body:
+        id: pay-7c1d
+        reference: rsv-9f2a
+        status: APPROVED
+        amount:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-002
+      Idempotency-Key: enroll-tc-002:confirm
+    respond:
+      status: 200
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: CONFIRMED
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: finerp
+    method: POST
+    path: /api/receivables
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-002
+      Idempotency-Key: enroll-tc-002:receivable
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: José  D'Ávila "Zé"
+        email: null
+      amount:
+        value: 129.9
+        currency: BRL
+      issueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      dueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      costCenter: CLASSES
+      description: Matrícula Aula 🧘 de Yoga Restaurativa com Meditação Guiada,
+      paymentReference: pay-7c1d
+    respond:
+      status: 201
+      body:
+        id: rcv-000123
+        reference: rsv-9f2a
+        status: OPEN
+        erpDocumentNumber: '000123'
+  then:
+    status: 201
+    body:
+      id: rsv-9f2a
+      status: CONFIRMED
+      studentId: stu-001
+      classInfo:
+        id: cls-101
+        title: Aula 🧘 de Yoga Restaurativa com Meditação Guiada, Respiração "Consciente" e Alongamento Profundo para Iniciantes
+        startsAt: '2099-12-01T07:00:00-03:00'
+      amount:
+        value: 129.9
+        currency: BRL
+      charge:
+        id: pay-7c1d
+        status: APPROVED
+      erpSync:
+        status: SYNCED
+        receivableId: rcv-000123
+    headers:
+      X-Correlation-ID: corr-tc-002
+- id: TC-003
+  title: title of exactly 60 characters, e-mail absent, price zero, date in UTC
+  covers:
+  - enrollment-papi-main#nominal
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-003
+      Idempotency-Key: enroll-tc-003
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-003
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-003
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+        modality: YOGA
+        startsAt: '2099-06-30T23:30:00Z'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 0
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-003
+      Idempotency-Key: enroll-tc-003:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: HELD
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-003
+      Idempotency-Key: enroll-tc-003:charge
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 0
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo
+        email: null
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+    respond:
+      status: 201
+      body:
+        id: pay-7c1d
+        reference: rsv-9f2a
+        status: APPROVED
+        amount:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-003
+      Idempotency-Key: enroll-tc-003:confirm
+    respond:
+      status: 200
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: CONFIRMED
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: finerp
+    method: POST
+    path: /api/receivables
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-003
+      Idempotency-Key: enroll-tc-003:receivable
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana Exemplo
+        email: null
+      amount:
+        value: 0
+        currency: BRL
+      issueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      dueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      costCenter: CLASSES
+      description: Matrícula TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+      paymentReference: pay-7c1d
+    respond:
+      status: 201
+      body:
+        id: rcv-000123
+        reference: rsv-9f2a
+        status: OPEN
+        erpDocumentNumber: '000123'
+  then:
+    status: 201
+    body:
+      id: rsv-9f2a
+      status: CONFIRMED
+      studentId: stu-001
+      classInfo:
+        id: cls-101
+        title: TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+        startsAt: '2099-06-30T23:30:00Z'
+      amount:
+        value: 0
+        currency: BRL
+      charge:
+        id: pay-7c1d
+        status: APPROVED
+      erpSync:
+        status: SYNCED
+        receivableId: rcv-000123
+    headers:
+      X-Correlation-ID: corr-tc-003
+- id: TC-004
+  title: receivable answered without an identifier
+  covers:
+  - enrollment-papi-main#nominal
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-004
+      Idempotency-Key: enroll-tc-004
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-004
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-004
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-004
+      Idempotency-Key: enroll-tc-004:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: HELD
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-004
+      Idempotency-Key: enroll-tc-004:charge
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula Vinyasa Iniciante
+    respond:
+      status: 201
+      body:
+        id: pay-7c1d
+        reference: rsv-9f2a
+        status: APPROVED
+        amount:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-004
+      Idempotency-Key: enroll-tc-004:confirm
+    respond:
+      status: 200
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: CONFIRMED
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: finerp
+    method: POST
+    path: /api/receivables
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-004
+      Idempotency-Key: enroll-tc-004:receivable
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana Exemplo
+        email: ana@example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      dueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante
+      paymentReference: pay-7c1d
+    respond:
+      status: 201
+      body:
+        status: OPEN
+  then:
+    status: 201
+    body:
+      id: rsv-9f2a
+      status: CONFIRMED
+      studentId: stu-001
+      classInfo:
+        id: cls-101
+        title: Vinyasa Iniciante
+        startsAt: '2099-12-01T07:00:00-03:00'
+      amount:
+        value: 150
+        currency: BRL
+      charge:
+        id: pay-7c1d
+        status: APPROVED
+      erpSync:
+        status: SYNCED
+        receivableId: null
+    headers:
+      X-Correlation-ID: corr-tc-004
+- id: TC-005
+  title: required field missing
+  covers:
+  - contract:POST /enrollments invalid body
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-005
+      Idempotency-Key: enroll-tc-005
+    body:
+      studentId: stu-001
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-006
+  title: identifier that does not follow the pattern
+  covers:
+  - contract:POST /enrollments invalid body
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-006
+      Idempotency-Key: enroll-tc-006
+    body:
+      studentId: STU_1
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  then:
+    error: true
+- id: TC-007
+  title: unknown field refused
+  covers:
+  - contract:POST /enrollments invalid body
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-007
+      Idempotency-Key: enroll-tc-007
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      coupon: X
+  then:
+    error: true
+- id: TC-008
+  title: payment type outside the list
+  covers:
+  - contract:POST /enrollments invalid body
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-008
+      Idempotency-Key: enroll-tc-008
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: PIX
+        token: tok-test-0001
+  then:
+    error: true
+- id: TC-009
+  title: body that is not JSON
+  covers:
+  - contract:POST /enrollments invalid body
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-009
+      Idempotency-Key: enroll-tc-009
+    body: '{"studentId": '
+  then:
+    error: true
+- id: TC-010
+  title: idempotency key missing
+  covers:
+  - contract:POST /enrollments without Idempotency-Key
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-010
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  then:
+    error: true
+- id: TC-011
+  title: idempotency key longer than 48 characters
+  covers:
+  - contract:POST /enrollments invalid body
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-011
+      Idempotency-Key: kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  then:
+    error: true
+- id: TC-012
+  title: 'correlation identifier missing: one is generated'
+  covers:
+  - contract:POST /enrollments without X-Correlation-ID
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      Idempotency-Key: enroll-tc-012
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  then:
+    error: true
+- id: TC-017
+  title: student not found
+  covers:
+  - 'load-student-and-class/4-choice#when 1: #[attributes.statusCode == 404]'
+  - load-student-and-class/4-choice/1-when/1-raise-error!ENROLLMENT:STUDENT_NOT_FOUND
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-017
+      Idempotency-Key: enroll-tc-017
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-017
+    respond:
+      status: 404
+      body:
+        code: NOT_FOUND
+  - server: payments
+    noCall: true
+    wait: 700
+  then:
+    status: 404
+    body:
+      code: STUDENT_NOT_FOUND
+      message: Aluno não encontrado
+      correlationId: corr-tc-017
+      details:
+      - Aluno não encontrado no estúdio
+    headers:
+      X-Correlation-ID: corr-tc-017
+- id: TC-018
+  title: unexpected answer when reading the student
+  covers:
+  - 'load-student-and-class/4-choice#when 2: #[attributes.statusCode >= 400]'
+  - load-student-and-class/4-choice/2-when/1-raise-error!ENROLLMENT:INTEGRATION_ERROR
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-018
+      Idempotency-Key: enroll-tc-018
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-018
+    respond:
+      status: 401
+      body:
+        code: X
+  then:
+    error: true
+- id: TC-019
+  title: class not found, answer without a body
+  covers:
+  - 'load-student-and-class/9-choice#when 1: #[attributes.statusCode == 404]'
+  - load-student-and-class/9-choice/1-when/1-raise-error!ENROLLMENT:CLASS_NOT_FOUND
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-019
+      Idempotency-Key: enroll-tc-019
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-019
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-019
+    respond:
+      status: 404
+  then:
+    status: 404
+    body:
+      code: CLASS_NOT_FOUND
+      message: Aula não encontrada
+      correlationId: corr-tc-019
+      details:
+      - Aula não encontrada no estúdio
+    headers:
+      X-Correlation-ID: corr-tc-019
+- id: TC-020
+  title: unexpected answer when reading the class
+  covers:
+  - 'load-student-and-class/9-choice#when 2: #[attributes.statusCode >= 400]'
+  - load-student-and-class/9-choice/2-when/1-raise-error!ENROLLMENT:INTEGRATION_ERROR
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-020
+      Idempotency-Key: enroll-tc-020
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-020
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-020
+    respond:
+      status: 400
+      body:
+        code: X
+  then:
+    error: true
+- id: TC-021
+  title: 'inactive student: first violation by priority'
+  covers:
+  - 'check-eligibility/2-choice#when 1: #[vars.eligibility.violations contains ''STUDENT_INACTIVE'']'
+  - check-eligibility/2-choice/1-when/1-raise-error!ENROLLMENT:STUDENT_INACTIVE
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-021
+      Idempotency-Key: enroll-tc-021
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-021
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: INACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-021
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2020-01-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 0
+        price:
+          value: 150
+          currency: BRL
+  - server: payments
+    noCall: true
+    wait: 700
+  then:
+    status: 422
+    body:
+      code: STUDENT_INACTIVE
+      message: Cadastro do aluno inativo
+      correlationId: corr-tc-021
+      details:
+      - Cadastro do aluno está inativo
+    headers:
+      X-Correlation-ID: corr-tc-021
+- id: TC-022
+  title: class already started
+  covers:
+  - 'check-eligibility/2-choice#when 2: #[vars.eligibility.violations contains ''CLASS_ALREADY_STARTED'']'
+  - check-eligibility/2-choice/2-when/1-raise-error!ENROLLMENT:CLASS_ALREADY_STARTED
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-022
+      Idempotency-Key: enroll-tc-022
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-022
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-022
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2020-01-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 0
+        price:
+          value: 150
+          currency: BRL
+  then:
+    status: 422
+    body:
+      code: CLASS_ALREADY_STARTED
+      message: A aula já começou
+      correlationId: corr-tc-022
+      details:
+      - A aula já começou
+    headers:
+      X-Correlation-ID: corr-tc-022
+- id: TC-023
+  title: class full before the reservation
+  covers:
+  - 'check-eligibility/2-choice#when 3: #[vars.eligibility.violations contains ''CLASS_FULL'']'
+  - check-eligibility/2-choice/3-when/1-raise-error!ENROLLMENT:CLASS_FULL
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-023
+      Idempotency-Key: enroll-tc-023
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-023
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-023
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 0
+        price:
+          value: 150
+          currency: BRL
+  then:
+    status: 409
+    body:
+      code: CLASS_FULL
+      message: Aula sem vagas
+      correlationId: corr-tc-023
+      details:
+      - Aula sem vagas
+    headers:
+      X-Correlation-ID: corr-tc-023
+- id: TC-024
+  title: 'class without a start date: internal error'
+  covers:
+  - post:\enrollments:application\json:enrollment-papi-config#nominal
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-024
+      Idempotency-Key: enroll-tc-024
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-024
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-024
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  then:
+    error: true
+- id: TC-025
+  title: class filled up during the reservation
+  covers:
+  - 'reserve-seat/4-choice#when 1: #[attributes.statusCode == 409]'
+  - reserve-seat/4-choice/1-when/1-raise-error!ENROLLMENT:CLASS_FULL
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-025
+      Idempotency-Key: enroll-tc-025
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-025
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-025
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-025
+      Idempotency-Key: enroll-tc-025:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 409
+      body:
+        code: CLASS_FULL
+  - server: payments
+    noCall: true
+    wait: 700
+  then:
+    status: 409
+    body:
+      code: CLASS_FULL
+      message: Aula sem vagas
+      correlationId: corr-tc-025
+      details:
+      - Aula lotou durante a reserva
+    headers:
+      X-Correlation-ID: corr-tc-025
+- id: TC-026
+  title: unexpected answer to the reservation
+  covers:
+  - 'reserve-seat/4-choice#when 2: #[attributes.statusCode >= 400]'
+  - reserve-seat/4-choice/2-when/1-raise-error!ENROLLMENT:INTEGRATION_ERROR
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-026
+      Idempotency-Key: enroll-tc-026
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-026
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-026
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-026
+      Idempotency-Key: enroll-tc-026:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 422
+      body:
+        code: X
+  then:
+    error: true
+- id: TC-027
+  title: 'reservation without an identifier: charged, then internal error'
+  covers:
+  - post:\enrollments:application\json:enrollment-papi-config#nominal
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-027
+      Idempotency-Key: enroll-tc-027
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-027
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-027
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-027
+      Idempotency-Key: enroll-tc-027:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        status: HELD
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-027
+      Idempotency-Key: enroll-tc-027:charge
+    body:
+      reference: null
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula Vinyasa Iniciante
+    respond:
+      status: 201
+      body:
+        id: pay-7c1d
+        reference: rsv-9f2a
+        status: APPROVED
+        amount:
+          value: 150
+          currency: BRL
+  then:
+    error: true
+- id: TC-028
+  title: charge request refused
+  covers:
+  - 'charge-student/4-choice#when 1: #[attributes.statusCode >= 400]'
+  - charge-student/4-choice/1-when/1-raise-error!ENROLLMENT:INTEGRATION_ERROR
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-028
+      Idempotency-Key: enroll-tc-028
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-028
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-028
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-028
+      Idempotency-Key: enroll-tc-028:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: HELD
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-028
+      Idempotency-Key: enroll-tc-028:charge
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula Vinyasa Iniciante
+    respond:
+      status: 400
+      body:
+        code: X
+  then:
+    error: true
+- id: TC-029
+  title: 'payment declined: the seat is released'
+  covers:
+  - 'charge-student/6-choice#when 1: #[vars.charge.status != ''APPROVED'']'
+  - charge-student/6-choice/1-when/2-raise-error!ENROLLMENT:PAYMENT_DECLINED
+  - release-seat/4-choice#no condition is true
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-029
+      Idempotency-Key: enroll-tc-029
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-029
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-029
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-029
+      Idempotency-Key: enroll-tc-029:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: HELD
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-029
+      Idempotency-Key: enroll-tc-029:charge
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula Vinyasa Iniciante
+    respond:
+      status: 201
+      body:
+        id: pay-8d2e
+        reference: rsv-9f2a
+        status: DECLINED
+        amount:
+          value: 150
+          currency: BRL
+        declineReason: INSUFFICIENT_FUNDS
+  - server: studio
+    method: DELETE
+    path: /api/reservations/rsv-9f2a
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-029
+    respond:
+      status: 204
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    status: 422
+    body:
+      code: PAYMENT_DECLINED
+      message: Pagamento não aprovado
+      correlationId: corr-tc-029
+      details:
+      - Pagamento não aprovado
+    headers:
+      X-Correlation-ID: corr-tc-029
+- id: TC-030
+  title: 'payment declined and seat not released: same answer'
+  covers:
+  - 'release-seat/4-choice#when 1: #[attributes.statusCode >= 400]'
+  - release-seat/4-choice/1-when/1-raise-error!ENROLLMENT:COMPENSATION_FAILED
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-030
+      Idempotency-Key: enroll-tc-030
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-030
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-030
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-030
+      Idempotency-Key: enroll-tc-030:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: HELD
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-030
+      Idempotency-Key: enroll-tc-030:charge
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula Vinyasa Iniciante
+    respond:
+      status: 201
+      body:
+        id: pay-8d2e
+        reference: rsv-9f2a
+        status: DECLINED
+        amount:
+          value: 150
+          currency: BRL
+        declineReason: INSUFFICIENT_FUNDS
+  - server: studio
+    method: DELETE
+    path: /api/reservations/rsv-9f2a
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-030
+    respond:
+      status: 404
+      body:
+        code: X
+  then:
+    status: 422
+    body:
+      code: PAYMENT_DECLINED
+      message: Pagamento não aprovado
+      correlationId: corr-tc-030
+      details:
+      - Pagamento não aprovado
+    headers:
+      X-Correlation-ID: corr-tc-030
+- id: TC-031
+  title: 'payment declined and Studio in error during the release: same answer'
+  covers:
+  - 'call-studio-sapi/2-choice#when 1: #[attributes.statusCode >= 500]'
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-031
+      Idempotency-Key: enroll-tc-031
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-031
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-031
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-031
+      Idempotency-Key: enroll-tc-031:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: HELD
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-031
+      Idempotency-Key: enroll-tc-031:charge
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula Vinyasa Iniciante
+    respond:
+      status: 201
+      body:
+        id: pay-8d2e
+        reference: rsv-9f2a
+        status: DECLINED
+        amount:
+          value: 150
+          currency: BRL
+        declineReason: INSUFFICIENT_FUNDS
+  - server: studio
+    method: DELETE
+    path: /api/reservations/rsv-9f2a
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-031
+    respond:
+      status: 503
+      body:
+        code: X
+  then:
+    status: 422
+    body:
+      code: PAYMENT_DECLINED
+      message: Pagamento não aprovado
+      correlationId: corr-tc-031
+      details:
+      - Pagamento não aprovado
+    headers:
+      X-Correlation-ID: corr-tc-031
+- id: TC-032
+  title: reservation expired after the charge
+  covers:
+  - 'confirm-reservation/4-choice#when 1: #[attributes.statusCode == 409]'
+  - confirm-reservation/4-choice/1-when/2-raise-error!ENROLLMENT:RESERVATION_EXPIRED
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-032
+      Idempotency-Key: enroll-tc-032
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-032
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-032
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-032
+      Idempotency-Key: enroll-tc-032:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: HELD
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-032
+      Idempotency-Key: enroll-tc-032:charge
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula Vinyasa Iniciante
+    respond:
+      status: 201
+      body:
+        id: pay-7c1d
+        reference: rsv-9f2a
+        status: APPROVED
+        amount:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-032
+      Idempotency-Key: enroll-tc-032:confirm
+    respond:
+      status: 409
+      body:
+        code: EXPIRED
+  - server: finerp
+    noCall: true
+    wait: 700
+  then:
+    status: 409
+    body:
+      code: RESERVATION_EXPIRED
+      message: A reserva expirou antes da confirmação; o pagamento será estornado
+      correlationId: corr-tc-032
+      details:
+      - A reserva expirou antes da confirmação; estorno pendente
+    headers:
+      X-Correlation-ID: corr-tc-032
+- id: TC-033
+  title: unexpected answer to the confirmation
+  covers:
+  - 'confirm-reservation/4-choice#when 2: #[attributes.statusCode >= 400]'
+  - confirm-reservation/4-choice/2-when/1-raise-error!ENROLLMENT:INTEGRATION_ERROR
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-033
+      Idempotency-Key: enroll-tc-033
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-033
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-033
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-033
+      Idempotency-Key: enroll-tc-033:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: HELD
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-033
+      Idempotency-Key: enroll-tc-033:charge
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula Vinyasa Iniciante
+    respond:
+      status: 201
+      body:
+        id: pay-7c1d
+        reference: rsv-9f2a
+        status: APPROVED
+        amount:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-033
+      Idempotency-Key: enroll-tc-033:confirm
+    respond:
+      status: 404
+      body:
+        code: X
+  then:
+    error: true
+- id: TC-034
+  title: 'ERP refuses the receivable: enrolment kept, synchronisation pending'
+  covers:
+  - 'sync-receivable/4-choice#when 1: #[attributes.statusCode >= 400]'
+  - sync-receivable/4-choice/1-when/1-raise-error!ENROLLMENT:ERP_REJECTED
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-034
+      Idempotency-Key: enroll-tc-034
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-034
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-034
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-034
+      Idempotency-Key: enroll-tc-034:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: HELD
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-034
+      Idempotency-Key: enroll-tc-034:charge
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula Vinyasa Iniciante
+    respond:
+      status: 201
+      body:
+        id: pay-7c1d
+        reference: rsv-9f2a
+        status: APPROVED
+        amount:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-034
+      Idempotency-Key: enroll-tc-034:confirm
+    respond:
+      status: 200
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: CONFIRMED
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: finerp
+    method: POST
+    path: /api/receivables
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-034
+      Idempotency-Key: enroll-tc-034:receivable
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana Exemplo
+        email: ana@example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      dueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante
+      paymentReference: pay-7c1d
+    respond:
+      status: 422
+      body:
+        code: X
+  then:
+    status: 201
+    body:
+      id: rsv-9f2a
+      status: CONFIRMED
+      studentId: stu-001
+      classInfo:
+        id: cls-101
+        title: Vinyasa Iniciante
+        startsAt: '2099-12-01T07:00:00-03:00'
+      amount:
+        value: 150
+        currency: BRL
+      charge:
+        id: pay-7c1d
+        status: APPROVED
+      erpSync:
+        status: PENDING
+    headers:
+      X-Correlation-ID: corr-tc-034
+- id: TC-035
+  title: 'ERP in error: not retried, synchronisation pending'
+  covers:
+  - 'call-finerp-sapi/2-choice#when 1: #[attributes.statusCode >= 500]'
+  - call-finerp-sapi/2-choice/1-when/1-raise-error!FINERP:UNAVAILABLE
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-035
+      Idempotency-Key: enroll-tc-035
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-035
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-035
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-035
+      Idempotency-Key: enroll-tc-035:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: HELD
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-035
+      Idempotency-Key: enroll-tc-035:charge
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula Vinyasa Iniciante
+    respond:
+      status: 201
+      body:
+        id: pay-7c1d
+        reference: rsv-9f2a
+        status: APPROVED
+        amount:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-035
+      Idempotency-Key: enroll-tc-035:confirm
+    respond:
+      status: 200
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: CONFIRMED
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: finerp
+    method: POST
+    path: /api/receivables
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-035
+      Idempotency-Key: enroll-tc-035:receivable
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana Exemplo
+        email: ana@example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      dueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante
+      paymentReference: pay-7c1d
+    respond:
+      status: 503
+      body:
+        code: X
+  then:
+    status: 201
+    body:
+      id: rsv-9f2a
+      status: CONFIRMED
+      studentId: stu-001
+      classInfo:
+        id: cls-101
+        title: Vinyasa Iniciante
+        startsAt: '2099-12-01T07:00:00-03:00'
+      amount:
+        value: 150
+        currency: BRL
+      charge:
+        id: pay-7c1d
+        status: APPROVED
+      erpSync:
+        status: PENDING
+    headers:
+      X-Correlation-ID: corr-tc-035
+- id: TC-036
+  title: 'ERP unreachable: synchronisation pending'
+  covers:
+  - call-finerp-sapi/1-until-successful#retries exhausted
+  - call-finerp-sapi/1-until-successful!MULE:RETRY_EXHAUSTED
+  - call-finerp-sapi/1-until-successful/1-request!HTTP:CONNECTIVITY
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-036
+      Idempotency-Key: enroll-tc-036
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-036
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-036
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-036
+      Idempotency-Key: enroll-tc-036:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: HELD
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-036
+      Idempotency-Key: enroll-tc-036:charge
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula Vinyasa Iniciante
+    respond:
+      status: 201
+      body:
+        id: pay-7c1d
+        reference: rsv-9f2a
+        status: APPROVED
+        amount:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-036
+      Idempotency-Key: enroll-tc-036:confirm
+    respond:
+      status: 200
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: CONFIRMED
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: finerp
+    down: true
+  then:
+    status: 201
+    body:
+      id: rsv-9f2a
+      status: CONFIRMED
+      studentId: stu-001
+      classInfo:
+        id: cls-101
+        title: Vinyasa Iniciante
+        startsAt: '2099-12-01T07:00:00-03:00'
+      amount:
+        value: 150
+        currency: BRL
+      charge:
+        id: pay-7c1d
+        status: APPROVED
+      erpSync:
+        status: PENDING
+    headers:
+      X-Correlation-ID: corr-tc-036
+- id: TC-037
+  title: ERP too slow once, then answers
+  covers:
+  - call-finerp-sapi/1-until-successful#success after a failure
+  - call-finerp-sapi/1-until-successful/1-request!HTTP:TIMEOUT
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-037
+      Idempotency-Key: enroll-tc-037
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-037
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-037
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-037
+      Idempotency-Key: enroll-tc-037:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: HELD
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-037
+      Idempotency-Key: enroll-tc-037:charge
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula Vinyasa Iniciante
+    respond:
+      status: 201
+      body:
+        id: pay-7c1d
+        reference: rsv-9f2a
+        status: APPROVED
+        amount:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-037
+      Idempotency-Key: enroll-tc-037:confirm
+    respond:
+      status: 200
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: CONFIRMED
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: finerp
+    method: POST
+    path: /api/receivables
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-037
+      Idempotency-Key: enroll-tc-037:receivable
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana Exemplo
+        email: ana@example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      dueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante
+      paymentReference: pay-7c1d
+    respond:
+      status: 201
+      body:
+        id: rcv-000123
+        reference: rsv-9f2a
+        status: OPEN
+        erpDocumentNumber: '000123'
+      delay: 2400
+  - server: finerp
+    method: POST
+    path: /api/receivables
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-037
+      Idempotency-Key: enroll-tc-037:receivable
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana Exemplo
+        email: ana@example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      dueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante
+      paymentReference: pay-7c1d
+    respond:
+      status: 201
+      body:
+        id: rcv-000123
+        reference: rsv-9f2a
+        status: OPEN
+        erpDocumentNumber: '000123'
+  then:
+    status: 201
+    body:
+      id: rsv-9f2a
+      status: CONFIRMED
+      studentId: stu-001
+      classInfo:
+        id: cls-101
+        title: Vinyasa Iniciante
+        startsAt: '2099-12-01T07:00:00-03:00'
+      amount:
+        value: 150
+        currency: BRL
+      charge:
+        id: pay-7c1d
+        status: APPROVED
+      erpSync:
+        status: SYNCED
+        receivableId: rcv-000123
+    headers:
+      X-Correlation-ID: corr-tc-037
+- id: TC-038
+  title: 'Studio in error: answered at once, not retried'
+  covers:
+  - 'call-studio-sapi/2-choice#when 1: #[attributes.statusCode >= 500]'
+  - call-studio-sapi/2-choice/1-when/1-raise-error!STUDIO:UNAVAILABLE
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-038
+      Idempotency-Key: enroll-tc-038
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-038
+    respond:
+      status: 500
+      body:
+        code: X
+  - server: studio
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-039
+  title: Studio unreachable
+  covers:
+  - call-studio-sapi/1-until-successful#retries exhausted
+  - call-studio-sapi/1-until-successful!MULE:RETRY_EXHAUSTED
+  - call-studio-sapi/1-until-successful/1-request!HTTP:CONNECTIVITY
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-039
+      Idempotency-Key: enroll-tc-039
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    down: true
+  then:
+    error: true
+- id: TC-040
+  title: Studio too slow once, then answers
+  covers:
+  - call-studio-sapi/1-until-successful#success after a failure
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-040
+      Idempotency-Key: enroll-tc-040
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-040
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+      delay: 2400
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-040
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-040
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-040
+      Idempotency-Key: enroll-tc-040:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: HELD
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-040
+      Idempotency-Key: enroll-tc-040:charge
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula Vinyasa Iniciante
+    respond:
+      status: 201
+      body:
+        id: pay-7c1d
+        reference: rsv-9f2a
+        status: APPROVED
+        amount:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-040
+      Idempotency-Key: enroll-tc-040:confirm
+    respond:
+      status: 200
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: CONFIRMED
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: finerp
+    method: POST
+    path: /api/receivables
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-040
+      Idempotency-Key: enroll-tc-040:receivable
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana Exemplo
+        email: ana@example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      dueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante
+      paymentReference: pay-7c1d
+    respond:
+      status: 201
+      body:
+        id: rcv-000123
+        reference: rsv-9f2a
+        status: OPEN
+        erpDocumentNumber: '000123'
+  then:
+    status: 201
+    body:
+      id: rsv-9f2a
+      status: CONFIRMED
+      studentId: stu-001
+      classInfo:
+        id: cls-101
+        title: Vinyasa Iniciante
+        startsAt: '2099-12-01T07:00:00-03:00'
+      amount:
+        value: 150
+        currency: BRL
+      charge:
+        id: pay-7c1d
+        status: APPROVED
+      erpSync:
+        status: SYNCED
+        receivableId: rcv-000123
+    headers:
+      X-Correlation-ID: corr-tc-040
+- id: TC-041
+  title: 'Studio always too slow: three attempts'
+  covers:
+  - call-studio-sapi/1-until-successful/1-request!HTTP:TIMEOUT
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-041
+      Idempotency-Key: enroll-tc-041
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-041
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+      delay: 2400
+    times: 3
+  then:
+    error: true
+- id: TC-042
+  title: 'Payments in error: seat neither released nor confirmed'
+  covers:
+  - 'call-payments-sapi/2-choice#when 1: #[attributes.statusCode >= 500]'
+  - call-payments-sapi/2-choice/1-when/1-raise-error!PAYMENTS:UNAVAILABLE
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-042
+      Idempotency-Key: enroll-tc-042
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-042
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-042
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-042
+      Idempotency-Key: enroll-tc-042:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: HELD
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-042
+      Idempotency-Key: enroll-tc-042:charge
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula Vinyasa Iniciante
+    respond:
+      status: 503
+      body:
+        code: X
+  - server: studio
+    noCall: true
+    wait: 700
+  - server: payments
+    noCall: true
+    wait: 700
+  then:
+    error: true
+- id: TC-043
+  title: Payments unreachable
+  covers:
+  - call-payments-sapi/1-until-successful#retries exhausted
+  - call-payments-sapi/1-until-successful!MULE:RETRY_EXHAUSTED
+  - call-payments-sapi/1-until-successful/1-request!HTTP:CONNECTIVITY
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-043
+      Idempotency-Key: enroll-tc-043
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-043
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-043
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-043
+      Idempotency-Key: enroll-tc-043:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: HELD
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: payments
+    down: true
+  then:
+    error: true
+- id: TC-044
+  title: 'Payments too slow once: same idempotency key on the second attempt'
+  covers:
+  - call-payments-sapi/1-until-successful#success after a failure
+  - call-payments-sapi/1-until-successful/1-request!HTTP:TIMEOUT
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-044
+      Idempotency-Key: enroll-tc-044
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-044
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-044
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-044
+      Idempotency-Key: enroll-tc-044:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: HELD
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-044
+      Idempotency-Key: enroll-tc-044:charge
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula Vinyasa Iniciante
+    respond:
+      status: 201
+      body:
+        id: pay-7c1d
+        reference: rsv-9f2a
+        status: APPROVED
+        amount:
+          value: 150
+          currency: BRL
+      delay: 2400
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-044
+      Idempotency-Key: enroll-tc-044:charge
+    body:
+      reference: rsv-9f2a
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula Vinyasa Iniciante
+    respond:
+      status: 201
+      body:
+        id: pay-7c1d
+        reference: rsv-9f2a
+        status: APPROVED
+        amount:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations/rsv-9f2a/confirmation
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-044
+      Idempotency-Key: enroll-tc-044:confirm
+    respond:
+      status: 200
+      body:
+        id: rsv-9f2a
+        studentId: stu-001
+        classId: cls-101
+        status: CONFIRMED
+        expiresAt: '2099-11-21T10:15:00-03:00'
+  - server: finerp
+    method: POST
+    path: /api/receivables
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-044
+      Idempotency-Key: enroll-tc-044:receivable
+    body:
+      reference: rsv-9f2a
+      customer:
+        document: '00011122233'
+        name: Ana Exemplo
+        email: ana@example.com
+      amount:
+        value: 150
+        currency: BRL
+      issueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      dueDate: citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')
+      costCenter: CLASSES
+      description: Matrícula Vinyasa Iniciante
+      paymentReference: pay-7c1d
+    respond:
+      status: 201
+      body:
+        id: rcv-000123
+        reference: rsv-9f2a
+        status: OPEN
+        erpDocumentNumber: '000123'
+  then:
+    status: 201
+    body:
+      id: rsv-9f2a
+      status: CONFIRMED
+      studentId: stu-001
+      classInfo:
+        id: cls-101
+        title: Vinyasa Iniciante
+        startsAt: '2099-12-01T07:00:00-03:00'
+      amount:
+        value: 150
+        currency: BRL
+      charge:
+        id: pay-7c1d
+        status: APPROVED
+      erpSync:
+        status: SYNCED
+        receivableId: rcv-000123
+    headers:
+      X-Correlation-ID: corr-tc-044
+- id: TC-045
+  title: 'reservation with a null identifier: charged, never confirmed, internal error'
+  covers:
+  - post:\enrollments:application\json:enrollment-papi-config#nominal
+  when:
+    method: POST
+    path: /api/enrollments
+    headers:
+      X-Correlation-ID: corr-tc-045
+      Idempotency-Key: enroll-tc-045
+    body:
+      studentId: stu-001
+      classId: cls-101
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+  backend:
+  - server: studio
+    method: GET
+    path: /api/students/stu-001
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-045
+    respond:
+      status: 200
+      body:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+        document: '00011122233'
+        status: ACTIVE
+  - server: studio
+    method: GET
+    path: /api/classes/cls-101
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-045
+    respond:
+      status: 200
+      body:
+        id: cls-101
+        title: Vinyasa Iniciante
+        modality: YOGA
+        startsAt: '2099-12-01T07:00:00-03:00'
+        capacity: 12
+        availableSeats: 5
+        price:
+          value: 150
+          currency: BRL
+  - server: studio
+    method: POST
+    path: /api/reservations
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-045
+      Idempotency-Key: enroll-tc-045:reserve
+    body:
+      studentId: stu-001
+      classId: cls-101
+    respond:
+      status: 201
+      body:
+        id: null
+        status: HELD
+  - server: payments
+    method: POST
+    path: /api/charges
+    headers:
+      client_id: enrollment-papi-local
+      client_secret: ce-test-sapi-clientSecret
+      X-Correlation-ID: corr-tc-045
+      Idempotency-Key: enroll-tc-045:charge
+    body:
+      reference: null
+      amount:
+        value: 150
+        currency: BRL
+      customer:
+        id: stu-001
+        name: Ana Exemplo
+        email: ana@example.com
+      paymentMethod:
+        type: CARD_TOKEN
+        token: tok-test-0001
+      description: Matrícula Vinyasa Iniciante
+    respond:
+      status: 201
+      body:
+        id: pay-7c1d
+        reference: rsv-9f2a
+        status: APPROVED
+        amount:
+          value: 150
+          currency: BRL
+  then:
+    error: true
+waived:
+- id: enroll-student/4-set-variable!MULE:EXPRESSION
+  reason: the expression only reads fields or the clock; nothing sent from outside makes it fail. Failures of the transformations are covered
+    by the two internal error cases
+- id: call-studio-sapi/1-until-successful/1-request!HTTP:BAD_REQUEST
+  reason: 'the response validator accepts 200..599: no status raises an HTTP error, 4xx and 5xx are tested through the choice that follows'
+- id: call-payments-sapi/1-until-successful/1-request!HTTP:BAD_REQUEST
+  reason: 'the response validator accepts 200..599: no status raises an HTTP error, 4xx and 5xx are tested through the choice that follows'
+- id: call-finerp-sapi/1-until-successful/1-request!HTTP:BAD_REQUEST
+  reason: 'the response validator accepts 200..599: no status raises an HTTP error, 4xx and 5xx are tested through the choice that follows'

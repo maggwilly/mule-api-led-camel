@@ -1,0 +1,37 @@
+name: TC-010
+description: reservation cancelled
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      DELETE:
+        path: "/api/reservations/rsv-9f2a"
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-010"
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      DELETE:
+        path: "/studio/v1/bookings/rsv-9f2a"
+        headers:
+        - name: X-Api-Key
+          value: "ce-test-studio-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-010"
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '204'
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '204'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-010"

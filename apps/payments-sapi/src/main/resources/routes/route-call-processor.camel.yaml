@@ -1,0 +1,56 @@
+- route:
+    id: call-processor
+    description: The single exit to the payment processor. 2xx and 4xx are answers, anything else is a failure and is repeated.
+    from:
+      id: from-call-processor
+      uri: direct:call-processor
+      steps:
+      - removeHeaders:
+          id: drop-caller-headers
+          pattern: '*'
+      - setHeader:
+          id: processor-http-method
+          name: CamelHttpMethod
+          expression:
+            constant:
+              expression: POST
+      - setHeader:
+          id: processor-http-path
+          description: Joined to the base path with a single slash.
+          name: CamelHttpPath
+          expression:
+            constant:
+              expression: /v1/payments
+      - setHeader:
+          id: processor-authorization
+          name: Authorization
+          expression:
+            constant:
+              expression: Bearer {{processor.apiKey}}
+      - setHeader:
+          id: sent-idempotency-key
+          name: Idempotency-Key
+          expression:
+            simple:
+              expression: ${variable.idempotencyKey}
+      - setHeader:
+          id: sent-correlation-id
+          name: X-Correlation-ID
+          expression:
+            simple:
+              expression: ${variable.correlationId}
+      - setHeader:
+          id: sent-content-type
+          name: Content-Type
+          expression:
+            constant:
+              expression: application/json; charset=UTF-8
+      - to:
+          id: send-to-processor
+          uri: '{{processor.protocol}}://{{processor.host}}:{{processor.port}}{{processor.basePath}}'
+          parameters:
+            okStatusCodeRange: 200-299,400-499
+            responseTimeout: '{{processor.timeoutMs}}'
+      - convertBodyTo:
+          id: read-processor-answer
+          type: java.lang.String

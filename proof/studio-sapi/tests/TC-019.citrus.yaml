@@ -1,0 +1,71 @@
+name: TC-019
+description: class full at the studio
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      POST:
+        path: "/api/reservations"
+        contentType: application/json
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-019"
+        - name: Idempotency-Key
+          value: "studio-tc-019"
+        body:
+          data: |-
+            {
+              "studentId": "stu-001",
+              "classId": "cls-101"
+            }
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/studio/v1/bookings"
+        headers:
+        - name: X-Api-Key
+          value: "ce-test-studio-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-019"
+        - name: Idempotency-Key
+          value: "studio-tc-019"
+        body:
+          data: |-
+            {
+              "member_id": "stu-001",
+              "session_id": "cls-101",
+              "hold": true
+            }
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '409'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "error": "x"
+            }
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '409'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-019"
+        body:
+          data: |-
+            {
+              "code": "CONFLICT",
+              "message": "O estado atual do recurso não permite a operação",
+              "correlationId": "corr-tc-019",
+              "details": [
+                "Estado do recurso no SaaS de estúdios não permite a operação"
+              ]
+            }

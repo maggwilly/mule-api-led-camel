@@ -1,0 +1,6 @@
+studio:
+  port: 8083
+payments:
+  port: 8085
+finerp:
+  port: 8084

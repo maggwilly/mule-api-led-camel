@@ -1,0 +1,31 @@
+- routeConfiguration:
+    id: no-answer-counts-as-503
+    description: 'For the calls to the System APIs. Timeout or refused connection: repeated with the same Idempotency-Key, then the caller goes on with the status 503 and decides, because some steps do not stop the enrolment.'
+    onException:
+    - onException:
+        id: on-no-answer
+        exception:
+        - java.lang.Exception
+        redeliveryPolicy:
+          maximumRedeliveries: '{{retry.maxRetries}}'
+          redeliveryDelay: '{{retry.intervalMs}}'
+        continued:
+          constant:
+            expression: 'true'
+        steps:
+        - log:
+            id: log-no-answer
+            loggingLevel: ERROR
+            logName: '{{log.name}}'
+            message: sapi.no-answer ${variable.sapiMethod} ${variable.sapiPath} ${exception.message}
+        - setBody:
+            id: no-answer-no-body
+            expression:
+              simple:
+                expression: ${null}
+        - setHeader:
+            id: no-answer-status
+            name: CamelHttpResponseCode
+            expression:
+              constant:
+                expression: '503'

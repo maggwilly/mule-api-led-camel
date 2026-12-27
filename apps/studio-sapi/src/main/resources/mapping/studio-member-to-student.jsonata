@@ -1,0 +1,12 @@
+(
+  $nn := function($v){ $exists($v) ? $v : null };
+  $trimmed := function($v){ $exists($v) and $v != null ? $replace($v, /^\s+|\s+$/, '') : null };
+  $mail := $trimmed(email);
+  {
+    'id': $nn(id),
+    'name': $trimmed(full_name),
+    'email': $mail = null ? null : $lowercase($mail),
+    'document': $exists(tax_id) and tax_id != null ? $replace(tax_id, /\D/, '') : null,
+    'status': active = true ? 'ACTIVE' : 'INACTIVE'
+  }
+)

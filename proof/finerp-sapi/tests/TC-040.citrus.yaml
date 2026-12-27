@@ -1,0 +1,45 @@
+name: TC-040
+description: date in another format
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      POST:
+        path: "/api/receivables"
+        contentType: application/json
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-040"
+        - name: Idempotency-Key
+          value: "finerp-tc-040"
+        body:
+          data: |-
+            {
+              "reference": "rsv-9f2a",
+              "customer": {
+                "document": "00011122233",
+                "name": "Ana  Exemplo da Conceição",
+                "email": "Ana@Example.com"
+              },
+              "amount": {
+                "value": 150,
+                "currency": "BRL"
+              },
+              "issueDate": "21/11/2026",
+              "dueDate": "2026-12-01",
+              "costCenter": "CLASSES",
+              "description": "Matrícula Vinyasa Iniciante, turma da manhã às terças",
+              "paymentReference": "pay-7c1d"
+            }
+- expectTimeout:
+    endpoint: finerp
+    wait: 700
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        headers:
+        - name: citrus_http_status_code
+          value: "@matches('[45][0-9][0-9]')@"

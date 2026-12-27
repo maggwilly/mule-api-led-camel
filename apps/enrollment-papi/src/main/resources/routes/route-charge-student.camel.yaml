@@ -1,0 +1,109 @@
+- route:
+    id: charge-student
+    description: Charges the student. A declined payment releases the seat before the refusal goes back.
+    from:
+      id: from-charge-student
+      uri: direct:charge-student
+      steps:
+      - setBody:
+          id: charge-data
+          expression:
+            simple:
+              expression: '{"vars":{"request":${variable.request},"student":${variable.student},"studioClass":${variable.studioClass},"reservation":${variable.reservation}}}'
+      - to:
+          id: charge-request
+          uri: jsonata:mapping/build-charge-request.jsonata
+          parameters:
+            inputType: JsonString
+            outputType: JsonString
+            frameBinding: '#dw'
+      - setVariable:
+          id: charge-method
+          name: sapiMethod
+          expression:
+            constant:
+              expression: POST
+      - setVariable:
+          id: charge-path
+          name: sapiPath
+          expression:
+            constant:
+              expression: /charges
+      - setVariable:
+          id: charge-key
+          name: sapiKey
+          expression:
+            simple:
+              expression: ${variable.enrollmentKey}:charge
+      - to:
+          id: call-charge
+          uri: direct:call-payments-sapi
+      - choice:
+          id: is-charge-processed
+          when:
+          - id: when-charge-unavailable
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} >= 500
+            steps:
+            - to:
+                id: charge-to-unavailable
+                uri: direct:unavailable
+            - stop:
+                id: stop-charge-unavailable
+          - id: when-charge-unexpected
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} >= 400
+            steps:
+            - throwException:
+                id: raise-charge-unexpected
+                exceptionType: java.lang.IllegalStateException
+                message: Unexpected answer of the Payments System API, step charge
+      - setVariable:
+          id: keep-charge
+          name: charge
+          expression:
+            simple:
+              expression: ${body}
+      - setVariable:
+          id: charge-status
+          description: A charge without a status counts as not approved.
+          name: chargeStatus
+          expression:
+            jsonpath:
+              expression: $.status
+              source: variable:charge
+              option: DEFAULT_PATH_LEAF_TO_NULL
+      - choice:
+          id: is-charge-approved
+          when:
+          - id: when-not-approved
+            expression:
+              simple:
+                expression: ${variable.chargeStatus} != 'APPROVED'
+            steps:
+            - to:
+                id: compensate
+                uri: direct:release-seat
+            - setBody:
+                id: payment-declined-body
+                expression:
+                  simple:
+                    expression: '{"code":"PAYMENT_DECLINED","message":"Pagamento não aprovado","correlationId":${variable.correlationJson},"details":["Pagamento não aprovado"]}'
+            - setVariable:
+                id: payment-declined-status
+                name: httpStatus
+                expression:
+                  constant:
+                    expression: '422'
+            - log:
+                id: log-payment-declined
+                loggingLevel: WARN
+                logName: '{{log.name}}'
+                message: request.rejected 422 PAYMENT_DECLINED
+            - to:
+                id: reply-payment-declined
+                uri: direct:reply
+            - stop:
+                id: stop-payment-declined

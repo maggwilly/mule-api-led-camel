@@ -1,0 +1,5 @@
+port: 8082
+env: local
+# same reduced time-out on both sides: the application waits 15 s in its own configuration
+mule: {sapi.timeoutMs: 2000}
+camel: {SAPI_TIMEOUTMS: 2000, SAPI_CLIENTSECRET: ce-test-sapi-clientSecret}

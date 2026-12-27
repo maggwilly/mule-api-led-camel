@@ -1,0 +1,144 @@
+name: TC-041
+description: 'processor too slow, then 409: refused although the charge may exist'
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      POST:
+        path: "/api/charges"
+        contentType: application/json
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-041"
+        - name: Idempotency-Key
+          value: "charge-tc-041"
+        body:
+          data: |-
+            {
+              "reference": "rsv-9f2a",
+              "amount": {
+                "value": 150,
+                "currency": "BRL"
+              },
+              "customer": {
+                "id": "stu-001",
+                "name": "Ana Exemplo da Conceição",
+                "email": "Ana@Example.com"
+              },
+              "paymentMethod": {
+                "type": "CARD_TOKEN",
+                "token": "tok_abc123"
+              },
+              "description": " Vinyasa às terças "
+            }
+- http:
+    server: processor
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/processor/v1/payments"
+        headers:
+        - name: Authorization
+          value: "Bearer ce-test-processor-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-041"
+        - name: Idempotency-Key
+          value: "charge-tc-041"
+        body:
+          data: |-
+            {
+              "amount_minor": 15000,
+              "currency": "BRL",
+              "merchant_reference": "rsv-9f2a",
+              "customer": {
+                "external_id": "stu-001",
+                "name": "Ana Exemplo da Conceição",
+                "email": "Ana@Example.com"
+              },
+              "payment_method": {
+                "kind": "card_token",
+                "card_token": "tok_abc123"
+              },
+              "statement_descriptor": "VINYASA ÀS TERÇAS"
+            }
+- delay:
+    milliseconds: '2400'
+- http:
+    server: processor
+    sendResponse:
+      response:
+        status: '201'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "payment_id": "pay-7c1d",
+              "merchant_reference": "rsv-9f2a",
+              "status": "authorized",
+              "amount_minor": 15000,
+              "currency": "BRL"
+            }
+- http:
+    server: processor
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/processor/v1/payments"
+        headers:
+        - name: Authorization
+          value: "Bearer ce-test-processor-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-041"
+        - name: Idempotency-Key
+          value: "charge-tc-041"
+        body:
+          data: |-
+            {
+              "amount_minor": 15000,
+              "currency": "BRL",
+              "merchant_reference": "rsv-9f2a",
+              "customer": {
+                "external_id": "stu-001",
+                "name": "Ana Exemplo da Conceição",
+                "email": "Ana@Example.com"
+              },
+              "payment_method": {
+                "kind": "card_token",
+                "card_token": "tok_abc123"
+              },
+              "statement_descriptor": "VINYASA ÀS TERÇAS"
+            }
+- http:
+    server: processor
+    sendResponse:
+      response:
+        status: '409'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "message": "x"
+            }
+- expectTimeout:
+    endpoint: processor
+    wait: 700
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '422'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-041"
+        body:
+          data: |-
+            {
+              "code": "REJECTED_BY_PROCESSOR",
+              "message": "O processador rejeitou os dados da cobrança",
+              "correlationId": "corr-tc-041",
+              "details": [
+                "Processador rejeitou a cobrança por dados inválidos"
+              ]
+            }

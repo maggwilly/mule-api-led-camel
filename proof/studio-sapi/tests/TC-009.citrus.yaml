@@ -1,0 +1,59 @@
+name: TC-009
+description: reservation confirmed
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      POST:
+        path: "/api/reservations/rsv-9f2a/confirmation"
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-009"
+        - name: Idempotency-Key
+          value: "studio-tc-009"
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/studio/v1/bookings/rsv-9f2a/confirm"
+        headers:
+        - name: X-Api-Key
+          value: "ce-test-studio-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-009"
+        - name: Idempotency-Key
+          value: "studio-tc-009"
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '200'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "booking_id": "rsv-9f2a",
+              "member_id": "stu-001",
+              "session_id": "cls-101",
+              "state": "confirmed",
+              "hold_expires_at": null
+            }
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '200'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-009"
+        body:
+          data: |-
+            {
+              "id": "rsv-9f2a",
+              "studentId": "stu-001",
+              "classId": "cls-101",
+              "status": "CONFIRMED"
+            }

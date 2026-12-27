@@ -1,0 +1,108 @@
+- route:
+    id: createCharge
+    description: Creates a charge at the processor. A declined card is a success too, answered 201 with the status DECLINED.
+    from:
+      id: from-createCharge
+      uri: direct:createCharge
+      steps:
+      - setVariable:
+          id: keep-correlation-id
+          description: Mandatory in the contract.
+          name: correlationId
+          expression:
+            simple:
+              expression: ${header.X-Correlation-ID}
+      - setVariable:
+          id: correlation-id-for-the-bodies
+          description: Quoted and escaped, for the JSON of the refusals and errors.
+          name: correlationJson
+          expression:
+            simple:
+              expression: ${variable.correlationId} ~> ${replace('\','\\')} ~> ${replace('&quot;','\&quot;')} ~> ${quote()}
+      - setProperty:
+          id: correlation-id-for-the-logs
+          name: correlationId
+          expression:
+            simple:
+              expression: ${variable.correlationId}
+      - setVariable:
+          id: keep-idempotency-key
+          name: idempotencyKey
+          expression:
+            simple:
+              expression: ${header.Idempotency-Key}
+      - convertBodyTo:
+          id: read-request
+          type: java.lang.String
+      - to:
+          id: to-processor-layout
+          uri: jsonata:mapping/charge-request-to-processor.jsonata
+          parameters:
+            inputType: JsonString
+            outputType: JsonString
+            frameBinding: '#dw'
+      - to:
+          id: charge-the-customer
+          uri: direct:call-processor
+      - choice:
+          id: is-refused
+          when:
+          - id: when-refused
+            description: '402 is the refusal of the card: it goes on to the same mapping as a success.'
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} >= 400 && ${header.CamelHttpResponseCode} != 402
+            steps:
+            - setBody:
+                id: refusal-body
+                expression:
+                  simple:
+                    expression: '{"code":"REJECTED_BY_PROCESSOR","message":"O processador rejeitou os dados da cobrança","correlationId":${variable.correlationJson},"details":["Processador rejeitou a cobrança por dados inválidos"]}'
+            - setVariable:
+                id: refusal-status
+                name: httpStatus
+                expression:
+                  constant:
+                    expression: '422'
+            - log:
+                id: log-refusal
+                loggingLevel: WARN
+                logName: '{{log.name}}'
+                message: request.rejected 422 REJECTED_BY_PROCESSOR
+            - to:
+                id: reply-refusal
+                uri: direct:reply
+            - stop:
+                id: stop-refusal
+      - choice:
+          id: is-answer-usable
+          when:
+          - id: when-answer-unusable
+            description: 'Empty, cut or a list: JSONata would read it as an empty or a valid object, and invent an answer.'
+            expression:
+              simple:
+                expression: ${body} !regex '(?s)\s*\{.*'
+            steps:
+            - throwException:
+                id: raise-answer-unusable
+                exceptionType: java.lang.IllegalStateException
+                message: The answer of the processor is not a JSON object
+      - to:
+          id: to-charge
+          uri: jsonata:mapping/processor-to-charge.jsonata
+          parameters:
+            inputType: JsonString
+            outputType: JsonString
+      - log:
+          id: log-charge-processed
+          logName: '{{log.name}}'
+          message: payments.charge.processed ${body}
+      - setVariable:
+          id: answer-status
+          name: httpStatus
+          expression:
+            constant:
+              expression: '201'
+      - to:
+          id: reply-to-caller
+          uri: direct:reply

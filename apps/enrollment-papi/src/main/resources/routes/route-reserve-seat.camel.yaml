@@ -1,0 +1,102 @@
+- route:
+    id: reserve-seat
+    description: Holds the seat in the studio.
+    from:
+      id: from-reserve-seat
+      uri: direct:reserve-seat
+      steps:
+      - setBody:
+          id: reservation-data
+          expression:
+            simple:
+              expression: '{"vars":{"request":${variable.request}}}'
+      - to:
+          id: reservation-request
+          uri: jsonata:mapping/build-reservation-request.jsonata
+          parameters:
+            inputType: JsonString
+            outputType: JsonString
+      - setVariable:
+          id: reserve-method
+          name: sapiMethod
+          expression:
+            constant:
+              expression: POST
+      - setVariable:
+          id: reserve-path
+          name: sapiPath
+          expression:
+            constant:
+              expression: /reservations
+      - setVariable:
+          id: reserve-key
+          name: sapiKey
+          expression:
+            simple:
+              expression: ${variable.enrollmentKey}:reserve
+      - to:
+          id: call-reserve
+          uri: direct:call-studio-sapi
+      - choice:
+          id: is-seat-reserved
+          when:
+          - id: when-full-meanwhile
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} == 409
+            steps:
+            - setBody:
+                id: full-meanwhile-body
+                expression:
+                  simple:
+                    expression: '{"code":"CLASS_FULL","message":"Aula sem vagas","correlationId":${variable.correlationJson},"details":["Aula lotou durante a reserva"]}'
+            - setVariable:
+                id: full-meanwhile-status
+                name: httpStatus
+                expression:
+                  constant:
+                    expression: '409'
+            - log:
+                id: log-full-meanwhile
+                loggingLevel: WARN
+                logName: '{{log.name}}'
+                message: request.rejected 409 CLASS_FULL
+            - to:
+                id: reply-full-meanwhile
+                uri: direct:reply
+            - stop:
+                id: stop-full-meanwhile
+          - id: when-reserve-unavailable
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} >= 500
+            steps:
+            - to:
+                id: reserve-to-unavailable
+                uri: direct:unavailable
+            - stop:
+                id: stop-reserve-unavailable
+          - id: when-reserve-unexpected
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} >= 400
+            steps:
+            - throwException:
+                id: raise-reserve-unexpected
+                exceptionType: java.lang.IllegalStateException
+                message: Unexpected answer of the Studio System API, step reserve
+      - setVariable:
+          id: keep-reservation
+          name: reservation
+          expression:
+            simple:
+              expression: ${body}
+      - setVariable:
+          id: keep-reservation-id
+          description: Null when the studio gives none. As in Mule, this is only noticed after the charge.
+          name: reservationId
+          expression:
+            jsonpath:
+              expression: $.id
+              source: variable:reservation
+              option: DEFAULT_PATH_LEAF_TO_NULL

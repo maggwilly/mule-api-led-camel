@@ -1,0 +1,8 @@
+(
+  $nn := function($v){ $exists($v) ? $v : null };
+  $status := $exists(state) and state != null ? $lookup({ 'held': 'HELD', 'confirmed': 'CONFIRMED', 'cancelled': 'CANCELLED' }, $string(state));
+  $exists($status) ? $merge([
+    { 'id': $nn(booking_id), 'studentId': $nn(member_id), 'classId': $nn(session_id), 'status': $status },
+    $exists(hold_expires_at) and hold_expires_at != null ? { 'expiresAt': hold_expires_at } : {}
+  ]) : $error('Estado de booking desconhecido: ' & ($exists(state) and state != null ? state : 'nulo'))
+)

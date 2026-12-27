@@ -1,0 +1,284 @@
+name: TC-002
+description: long title cut at 80 and 60 characters, accents, emoji, quotes, null e-mail, decimal price
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      POST:
+        path: "/api/enrollments"
+        contentType: application/json
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-002"
+        - name: Idempotency-Key
+          value: "enroll-tc-002"
+        body:
+          data: |-
+            {
+              "studentId": "stu-001",
+              "classId": "cls-101",
+              "paymentMethod": {
+                "type": "CARD_TOKEN",
+                "token": "tok-test-0001"
+              }
+            }
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      GET:
+        path: "/api/students/stu-001"
+        headers:
+        - name: client_id
+          value: "enrollment-papi-local"
+        - name: client_secret
+          value: "ce-test-sapi-clientSecret"
+        - name: X-Correlation-ID
+          value: "corr-tc-002"
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '200'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "id": "stu-001",
+              "name": "José  D'Ávila \"Zé\"",
+              "email": null,
+              "document": "00011122233",
+              "status": "ACTIVE"
+            }
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      GET:
+        path: "/api/classes/cls-101"
+        headers:
+        - name: client_id
+          value: "enrollment-papi-local"
+        - name: client_secret
+          value: "ce-test-sapi-clientSecret"
+        - name: X-Correlation-ID
+          value: "corr-tc-002"
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '200'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "id": "cls-101",
+              "title": "Aula 🧘 de Yoga Restaurativa com Meditação Guiada, Respiração \"Consciente\" e Alongamento Profundo para Iniciantes",
+              "modality": "YOGA",
+              "startsAt": "2099-12-01T07:00:00-03:00",
+              "capacity": 12,
+              "availableSeats": 1,
+              "price": {
+                "value": 129.9,
+                "currency": "BRL"
+              }
+            }
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/api/reservations"
+        headers:
+        - name: client_id
+          value: "enrollment-papi-local"
+        - name: client_secret
+          value: "ce-test-sapi-clientSecret"
+        - name: X-Correlation-ID
+          value: "corr-tc-002"
+        - name: Idempotency-Key
+          value: "enroll-tc-002:reserve"
+        body:
+          data: |-
+            {
+              "studentId": "stu-001",
+              "classId": "cls-101"
+            }
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '201'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "id": "rsv-9f2a",
+              "studentId": "stu-001",
+              "classId": "cls-101",
+              "status": "HELD",
+              "expiresAt": "2099-11-21T10:15:00-03:00"
+            }
+- http:
+    server: payments
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/api/charges"
+        headers:
+        - name: client_id
+          value: "enrollment-papi-local"
+        - name: client_secret
+          value: "ce-test-sapi-clientSecret"
+        - name: X-Correlation-ID
+          value: "corr-tc-002"
+        - name: Idempotency-Key
+          value: "enroll-tc-002:charge"
+        body:
+          data: |-
+            {
+              "reference": "rsv-9f2a",
+              "amount": {
+                "value": 129.9,
+                "currency": "BRL"
+              },
+              "customer": {
+                "id": "stu-001",
+                "name": "José  D'Ávila \"Zé\"",
+                "email": null
+              },
+              "paymentMethod": {
+                "type": "CARD_TOKEN",
+                "token": "tok-test-0001"
+              },
+              "description": "Matrícula Aula 🧘 de Yoga Restaurativa com Meditação Guiada, Respiração \"Conscie"
+            }
+- http:
+    server: payments
+    sendResponse:
+      response:
+        status: '201'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "id": "pay-7c1d",
+              "reference": "rsv-9f2a",
+              "status": "APPROVED",
+              "amount": {
+                "value": 150,
+                "currency": "BRL"
+              }
+            }
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/api/reservations/rsv-9f2a/confirmation"
+        headers:
+        - name: client_id
+          value: "enrollment-papi-local"
+        - name: client_secret
+          value: "ce-test-sapi-clientSecret"
+        - name: X-Correlation-ID
+          value: "corr-tc-002"
+        - name: Idempotency-Key
+          value: "enroll-tc-002:confirm"
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '200'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "id": "rsv-9f2a",
+              "studentId": "stu-001",
+              "classId": "cls-101",
+              "status": "CONFIRMED",
+              "expiresAt": "2099-11-21T10:15:00-03:00"
+            }
+- http:
+    server: finerp
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/api/receivables"
+        headers:
+        - name: client_id
+          value: "enrollment-papi-local"
+        - name: client_secret
+          value: "ce-test-sapi-clientSecret"
+        - name: X-Correlation-ID
+          value: "corr-tc-002"
+        - name: Idempotency-Key
+          value: "enroll-tc-002:receivable"
+        body:
+          data: |-
+            {
+              "reference": "rsv-9f2a",
+              "customer": {
+                "document": "00011122233",
+                "name": "José  D'Ávila \"Zé\"",
+                "email": null
+              },
+              "amount": {
+                "value": 129.9,
+                "currency": "BRL"
+              },
+              "issueDate": "citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')",
+              "dueDate": "citrus:currentDate('yyyy-MM-dd', '0', 'America/Sao_Paulo')",
+              "costCenter": "CLASSES",
+              "description": "Matrícula Aula 🧘 de Yoga Restaurativa com Meditação Guiada,",
+              "paymentReference": "pay-7c1d"
+            }
+- http:
+    server: finerp
+    sendResponse:
+      response:
+        status: '201'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "id": "rcv-000123",
+              "reference": "rsv-9f2a",
+              "status": "OPEN",
+              "erpDocumentNumber": "000123"
+            }
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '201'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-002"
+        body:
+          data: |-
+            {
+              "id": "rsv-9f2a",
+              "status": "CONFIRMED",
+              "studentId": "stu-001",
+              "classInfo": {
+                "id": "cls-101",
+                "title": "Aula 🧘 de Yoga Restaurativa com Meditação Guiada, Respiração \"Consciente\" e Alongamento Profundo para Iniciantes",
+                "startsAt": "2099-12-01T07:00:00-03:00"
+              },
+              "amount": {
+                "value": 129.9,
+                "currency": "BRL"
+              },
+              "charge": {
+                "id": "pay-7c1d",
+                "status": "APPROVED"
+              },
+              "erpSync": {
+                "status": "SYNCED",
+                "receivableId": "rcv-000123"
+              }
+            }

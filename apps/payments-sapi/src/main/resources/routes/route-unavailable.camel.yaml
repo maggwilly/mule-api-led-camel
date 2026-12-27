@@ -1,0 +1,26 @@
+- route:
+    id: unavailable
+    description: The payment processor cannot be reached or fails, after every attempt.
+    from:
+      id: from-unavailable
+      uri: direct:unavailable
+      steps:
+      - log:
+          id: log-unavailable
+          loggingLevel: ERROR
+          logName: '{{log.name}}'
+          message: request.failed ${exception.message}
+      - setBody:
+          id: unavailable-body
+          expression:
+            simple:
+              expression: '{"code":"UPSTREAM_UNAVAILABLE","message":"Processador indisponível; tente novamente com a mesma Idempotency-Key","correlationId":${variable.correlationJson}}'
+      - setVariable:
+          id: unavailable-status
+          name: httpStatus
+          expression:
+            constant:
+              expression: '503'
+      - to:
+          id: reply-unavailable
+          uri: direct:reply

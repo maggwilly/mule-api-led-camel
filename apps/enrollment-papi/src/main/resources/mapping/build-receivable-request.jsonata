@@ -1,0 +1,15 @@
+(
+  $nn := function($v){ $exists($v) ? $v : null };
+  $need := function($v, $name){ $exists($v) and $v != null ? $v : $error($name & ' is missing') };  /* DataWeave fails on it, JSONata would go on */
+  $truncate := function($t, $n){ $dwLeft($t, $n) };
+  {
+    'reference': $nn(vars.reservation.id),
+    'customer': { 'document': $nn(vars.student.document), 'name': $nn(vars.student.name), 'email': $nn(vars.student.email) },
+    'amount': $nn(vars.studioClass.price),
+    'issueDate': $nn(vars.businessDate),
+    'dueDate': $nn(vars.businessDate),
+    'costCenter': 'CLASSES',
+    'description': $truncate('Matrícula ' & $need(vars.studioClass.title, 'title'), 60),
+    'paymentReference': $nn(vars.charge.id)
+  }
+)

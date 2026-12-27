@@ -1,0 +1,105 @@
+name: TC-023
+description: class full before the reservation
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      POST:
+        path: "/api/enrollments"
+        contentType: application/json
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-023"
+        - name: Idempotency-Key
+          value: "enroll-tc-023"
+        body:
+          data: |-
+            {
+              "studentId": "stu-001",
+              "classId": "cls-101",
+              "paymentMethod": {
+                "type": "CARD_TOKEN",
+                "token": "tok-test-0001"
+              }
+            }
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      GET:
+        path: "/api/students/stu-001"
+        headers:
+        - name: client_id
+          value: "enrollment-papi-local"
+        - name: client_secret
+          value: "ce-test-sapi-clientSecret"
+        - name: X-Correlation-ID
+          value: "corr-tc-023"
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '200'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "id": "stu-001",
+              "name": "Ana Exemplo",
+              "email": "ana@example.com",
+              "document": "00011122233",
+              "status": "ACTIVE"
+            }
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      GET:
+        path: "/api/classes/cls-101"
+        headers:
+        - name: client_id
+          value: "enrollment-papi-local"
+        - name: client_secret
+          value: "ce-test-sapi-clientSecret"
+        - name: X-Correlation-ID
+          value: "corr-tc-023"
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '200'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "id": "cls-101",
+              "title": "Vinyasa Iniciante",
+              "modality": "YOGA",
+              "startsAt": "2099-12-01T07:00:00-03:00",
+              "capacity": 12,
+              "availableSeats": 0,
+              "price": {
+                "value": 150,
+                "currency": "BRL"
+              }
+            }
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '409'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-023"
+        body:
+          data: |-
+            {
+              "code": "CLASS_FULL",
+              "message": "Aula sem vagas",
+              "correlationId": "corr-tc-023",
+              "details": [
+                "Aula sem vagas"
+              ]
+            }

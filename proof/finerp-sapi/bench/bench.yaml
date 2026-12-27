@@ -1,0 +1,4 @@
+port: 8084
+env: local
+mule: {finerp.timeoutMs: 2000}
+camel: {FINERP_TIMEOUTMS: 2000, FINERP_PASSWORD: ce-test-finerp-password}

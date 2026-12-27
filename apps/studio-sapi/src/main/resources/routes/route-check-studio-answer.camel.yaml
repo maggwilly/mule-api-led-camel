@@ -1,0 +1,98 @@
+- route:
+    id: check-studio-answer
+    description: When the studio refuses, answers the caller and ends the request. Otherwise the caller of this route goes on.
+    from:
+      id: from-check-studio-answer
+      uri: direct:check-studio-answer
+      steps:
+      - choice:
+          id: which-refusal
+          when:
+          - id: when-not-found
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} == 404
+            steps:
+            - setBody:
+                id: not-found-body
+                expression:
+                  simple:
+                    expression: '{"code":"NOT_FOUND","message":"Recurso não encontrado no estúdio","correlationId":${variable.correlationJson},"details":["Recurso não encontrado no SaaS de estúdios"]}'
+            - setVariable:
+                id: not-found-status
+                name: httpStatus
+                expression:
+                  constant:
+                    expression: '404'
+            - log:
+                id: log-not-found
+                loggingLevel: WARN
+                logName: '{{log.name}}'
+                message: request.rejected 404 NOT_FOUND
+            - to:
+                id: reply-not-found
+                uri: direct:reply
+            - stop:
+                id: stop-not-found
+          - id: when-conflict
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} == 409
+            steps:
+            - setBody:
+                id: conflict-body
+                expression:
+                  simple:
+                    expression: '{"code":"CONFLICT","message":"O estado atual do recurso não permite a operação","correlationId":${variable.correlationJson},"details":["Estado do recurso no SaaS de estúdios não permite a operação"]}'
+            - setVariable:
+                id: conflict-status
+                name: httpStatus
+                expression:
+                  constant:
+                    expression: '409'
+            - log:
+                id: log-conflict
+                loggingLevel: WARN
+                logName: '{{log.name}}'
+                message: request.rejected 409 CONFLICT
+            - to:
+                id: reply-conflict
+                uri: direct:reply
+            - stop:
+                id: stop-conflict
+          - id: when-rejected
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} >= 400
+            steps:
+            - setBody:
+                id: rejected-body
+                expression:
+                  simple:
+                    expression: '{"code":"REJECTED_BY_STUDIO","message":"O estúdio rejeitou a requisição","correlationId":${variable.correlationJson},"details":["SaaS de estúdios rejeitou a requisição"]}'
+            - setVariable:
+                id: rejected-status
+                name: httpStatus
+                expression:
+                  constant:
+                    expression: '400'
+            - log:
+                id: log-rejected
+                loggingLevel: WARN
+                logName: '{{log.name}}'
+                message: request.rejected 400 REJECTED_BY_STUDIO
+            - to:
+                id: reply-rejected
+                uri: direct:reply
+            - stop:
+                id: stop-rejected
+          - id: when-answer-unusable
+            description: 'Empty, cut or a list: JSONata would read it as an empty or a valid object, and invent an answer.'
+            expression:
+              simple:
+                expression: ${body} !regex '(?s)\s*\{.*'
+            steps:
+            - throwException:
+                id: raise-answer-unusable
+                exceptionType: java.lang.IllegalStateException
+                message: The answer of the studio is not a JSON object

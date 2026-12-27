@@ -1,0 +1,20 @@
+- route:
+    id: call-studio-sapi
+    description: One request to the Studio System API. A call without an answer is repeated, then counts as a 503.
+    routeConfigurationId: no-answer-counts-as-503
+    from:
+      id: from-call-studio-sapi
+      uri: direct:call-studio-sapi
+      steps:
+      - to:
+          id: prepare-request-call-studio-sapi
+          uri: direct:prepare-sapi-request
+      - to:
+          id: send-to-studio-sapi
+          uri: '{{sapi.protocol}}://{{sapi.studio.host}}:{{sapi.studio.port}}{{sapi.basePath}}'
+          parameters:
+            okStatusCodeRange: 200-599
+            responseTimeout: '{{sapi.timeoutMs}}'
+      - convertBodyTo:
+          id: read-sapi-answer-call-studio-sapi
+          type: java.lang.String

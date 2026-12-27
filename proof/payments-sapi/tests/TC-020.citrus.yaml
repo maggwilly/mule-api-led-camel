@@ -1,0 +1,104 @@
+name: TC-020
+description: 'card refused (402): answered 201, declined'
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      POST:
+        path: "/api/charges"
+        contentType: application/json
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-020"
+        - name: Idempotency-Key
+          value: "charge-tc-020"
+        body:
+          data: |-
+            {
+              "reference": "rsv-9f2a",
+              "amount": {
+                "value": 150,
+                "currency": "BRL"
+              },
+              "customer": {
+                "id": "stu-001",
+                "name": "Ana Exemplo da Conceição",
+                "email": "Ana@Example.com"
+              },
+              "paymentMethod": {
+                "type": "CARD_TOKEN",
+                "token": "tok_abc123"
+              },
+              "description": " Vinyasa às terças "
+            }
+- http:
+    server: processor
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/processor/v1/payments"
+        headers:
+        - name: Authorization
+          value: "Bearer ce-test-processor-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-020"
+        - name: Idempotency-Key
+          value: "charge-tc-020"
+        body:
+          data: |-
+            {
+              "amount_minor": 15000,
+              "currency": "BRL",
+              "merchant_reference": "rsv-9f2a",
+              "customer": {
+                "external_id": "stu-001",
+                "name": "Ana Exemplo da Conceição",
+                "email": "Ana@Example.com"
+              },
+              "payment_method": {
+                "kind": "card_token",
+                "card_token": "tok_abc123"
+              },
+              "statement_descriptor": "VINYASA ÀS TERÇAS"
+            }
+- http:
+    server: processor
+    sendResponse:
+      response:
+        status: '402'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "payment_id": "pay-7c1d",
+              "merchant_reference": "rsv-9f2a",
+              "status": "declined",
+              "amount_minor": 15000,
+              "currency": "BRL",
+              "decline_code": "insufficient_funds"
+            }
+- expectTimeout:
+    endpoint: processor
+    wait: 700
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '201'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-020"
+        body:
+          data: |-
+            {
+              "id": "pay-7c1d",
+              "reference": "rsv-9f2a",
+              "status": "DECLINED",
+              "amount": {
+                "value": 150,
+                "currency": "BRL"
+              },
+              "declineReason": "INSUFFICIENT_FUNDS"
+            }

@@ -1,0 +1,63 @@
+name: TC-005
+description: 'overbooked class: no negative seats, odd cents, title with spaces'
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      GET:
+        path: "/api/classes/cls-101"
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-005"
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      GET:
+        path: "/studio/v1/sessions/cls-101"
+        headers:
+        - name: X-Api-Key
+          value: "ce-test-studio-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-005"
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '200'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "id": "cls-101",
+              "name": "  Pilates  & Força ",
+              "kind": "pilates",
+              "starts_at": "2099-12-01T07:00:00-03:00",
+              "capacity": 12,
+              "booked": 15,
+              "price_cents": 12999
+            }
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '200'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-005"
+        body:
+          data: |-
+            {
+              "id": "cls-101",
+              "title": "Pilates  & Força",
+              "modality": "PILATES",
+              "startsAt": "2099-12-01T07:00:00-03:00",
+              "capacity": 12,
+              "availableSeats": 0,
+              "price": {
+                "value": 129.99,
+                "currency": "BRL"
+              }
+            }

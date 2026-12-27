@@ -1,0 +1,53 @@
+name: TC-021
+description: cancellation refused by the studio
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      DELETE:
+        path: "/api/reservations/rsv-9f2a"
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-021"
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      DELETE:
+        path: "/studio/v1/bookings/rsv-9f2a"
+        headers:
+        - name: X-Api-Key
+          value: "ce-test-studio-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-021"
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '409'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "error": "x"
+            }
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '409'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-021"
+        body:
+          data: |-
+            {
+              "code": "CONFLICT",
+              "message": "O estado atual do recurso não permite a operação",
+              "correlationId": "corr-tc-021",
+              "details": [
+                "Estado do recurso no SaaS de estúdios não permite a operação"
+              ]
+            }

@@ -1,0 +1,53 @@
+name: TC-016
+description: student not found
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      GET:
+        path: "/api/students/stu-001"
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-016"
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      GET:
+        path: "/studio/v1/members/stu-001"
+        headers:
+        - name: X-Api-Key
+          value: "ce-test-studio-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-016"
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '404'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "error": "x"
+            }
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '404'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-016"
+        body:
+          data: |-
+            {
+              "code": "NOT_FOUND",
+              "message": "Recurso não encontrado no estúdio",
+              "correlationId": "corr-tc-016",
+              "details": [
+                "Recurso não encontrado no SaaS de estúdios"
+              ]
+            }

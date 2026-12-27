@@ -1,0 +1,74 @@
+name: TC-007
+description: seat reserved
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      POST:
+        path: "/api/reservations"
+        contentType: application/json
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-007"
+        - name: Idempotency-Key
+          value: "studio-tc-007"
+        body:
+          data: |-
+            {
+              "studentId": "stu-001",
+              "classId": "cls-101"
+            }
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/studio/v1/bookings"
+        headers:
+        - name: X-Api-Key
+          value: "ce-test-studio-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-007"
+        - name: Idempotency-Key
+          value: "studio-tc-007"
+        body:
+          data: |-
+            {
+              "member_id": "stu-001",
+              "session_id": "cls-101",
+              "hold": true
+            }
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '201'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "booking_id": "rsv-9f2a",
+              "member_id": "stu-001",
+              "session_id": "cls-101",
+              "state": "held",
+              "hold_expires_at": "2099-11-21T10:15:00-03:00"
+            }
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '201'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-007"
+        body:
+          data: |-
+            {
+              "id": "rsv-9f2a",
+              "studentId": "stu-001",
+              "classId": "cls-101",
+              "status": "HELD",
+              "expiresAt": "2099-11-21T10:15:00-03:00"
+            }

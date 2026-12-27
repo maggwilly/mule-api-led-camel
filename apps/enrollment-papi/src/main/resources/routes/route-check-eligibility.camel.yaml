@@ -1,0 +1,99 @@
+- route:
+    id: check-eligibility
+    description: Business rules checked before any write. The first violation, by priority, is the answer.
+    from:
+      id: from-check-eligibility
+      uri: direct:check-eligibility
+      steps:
+      - setBody:
+          id: eligibility-data
+          expression:
+            simple:
+              expression: '{"vars":{"student":${variable.student},"studioClass":${variable.studioClass},"requestedAt":"${variable.requestedAt}"}}'
+      - to:
+          id: eligibility-rules
+          uri: jsonata:mapping/enrollment-eligibility.jsonata
+          parameters:
+            inputType: JsonString
+            outputType: JsonString
+      - choice:
+          id: first-violation
+          when:
+          - id: when-student-inactive
+            expression:
+              simple:
+                expression: ${body} contains '"STUDENT_INACTIVE"'
+            steps:
+            - setBody:
+                id: student-inactive-body
+                expression:
+                  simple:
+                    expression: '{"code":"STUDENT_INACTIVE","message":"Cadastro do aluno inativo","correlationId":${variable.correlationJson},"details":["Cadastro do aluno está inativo"]}'
+            - setVariable:
+                id: student-inactive-status
+                name: httpStatus
+                expression:
+                  constant:
+                    expression: '422'
+            - log:
+                id: log-student-inactive
+                loggingLevel: WARN
+                logName: '{{log.name}}'
+                message: request.rejected 422 STUDENT_INACTIVE
+            - to:
+                id: reply-student-inactive
+                uri: direct:reply
+            - stop:
+                id: stop-student-inactive
+          - id: when-class-started
+            expression:
+              simple:
+                expression: ${body} contains '"CLASS_ALREADY_STARTED"'
+            steps:
+            - setBody:
+                id: class-started-body
+                expression:
+                  simple:
+                    expression: '{"code":"CLASS_ALREADY_STARTED","message":"A aula já começou","correlationId":${variable.correlationJson},"details":["A aula já começou"]}'
+            - setVariable:
+                id: class-started-status
+                name: httpStatus
+                expression:
+                  constant:
+                    expression: '422'
+            - log:
+                id: log-class-started
+                loggingLevel: WARN
+                logName: '{{log.name}}'
+                message: request.rejected 422 CLASS_ALREADY_STARTED
+            - to:
+                id: reply-class-started
+                uri: direct:reply
+            - stop:
+                id: stop-class-started
+          - id: when-class-full
+            expression:
+              simple:
+                expression: ${body} contains '"CLASS_FULL"'
+            steps:
+            - setBody:
+                id: class-full-body
+                expression:
+                  simple:
+                    expression: '{"code":"CLASS_FULL","message":"Aula sem vagas","correlationId":${variable.correlationJson},"details":["Aula sem vagas"]}'
+            - setVariable:
+                id: class-full-status
+                name: httpStatus
+                expression:
+                  constant:
+                    expression: '409'
+            - log:
+                id: log-class-full
+                loggingLevel: WARN
+                logName: '{{log.name}}'
+                message: request.rejected 409 CLASS_FULL
+            - to:
+                id: reply-class-full
+                uri: direct:reply
+            - stop:
+                id: stop-class-full

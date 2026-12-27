@@ -1,0 +1,4 @@
+port: 8085
+env: local
+mule: {processor.timeoutMs: 2000}
+camel: {PROCESSOR_TIMEOUTMS: 2000, PROCESSOR_APIKEY: ce-test-processor-apiKey}

@@ -1,0 +1,153 @@
+name: TC-028
+description: 'reservation: four attempts with the same key'
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      POST:
+        path: "/api/reservations"
+        contentType: application/json
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-028"
+        - name: Idempotency-Key
+          value: "studio-tc-028"
+        body:
+          data: |-
+            {
+              "studentId": "stu-001",
+              "classId": "cls-101"
+            }
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/studio/v1/bookings"
+        headers:
+        - name: X-Api-Key
+          value: "ce-test-studio-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-028"
+        - name: Idempotency-Key
+          value: "studio-tc-028"
+        body:
+          data: |-
+            {
+              "member_id": "stu-001",
+              "session_id": "cls-101",
+              "hold": true
+            }
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '503'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "error": "x"
+            }
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/studio/v1/bookings"
+        headers:
+        - name: X-Api-Key
+          value: "ce-test-studio-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-028"
+        - name: Idempotency-Key
+          value: "studio-tc-028"
+        body:
+          data: |-
+            {
+              "member_id": "stu-001",
+              "session_id": "cls-101",
+              "hold": true
+            }
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '503'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "error": "x"
+            }
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/studio/v1/bookings"
+        headers:
+        - name: X-Api-Key
+          value: "ce-test-studio-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-028"
+        - name: Idempotency-Key
+          value: "studio-tc-028"
+        body:
+          data: |-
+            {
+              "member_id": "stu-001",
+              "session_id": "cls-101",
+              "hold": true
+            }
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '503'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "error": "x"
+            }
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      POST:
+        path: "/studio/v1/bookings"
+        headers:
+        - name: X-Api-Key
+          value: "ce-test-studio-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-028"
+        - name: Idempotency-Key
+          value: "studio-tc-028"
+        body:
+          data: |-
+            {
+              "member_id": "stu-001",
+              "session_id": "cls-101",
+              "hold": true
+            }
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '503'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "error": "x"
+            }
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        headers:
+        - name: citrus_http_status_code
+          value: "@matches('[45][0-9][0-9]')@"

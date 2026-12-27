@@ -1,0 +1,57 @@
+name: TC-002
+description: inactive student, accents, quotes, emoji, document without punctuation
+actions:
+- http:
+    client: sut
+    sendRequest:
+      fork: true
+      GET:
+        path: "/api/students/stu-001"
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-002"
+- http:
+    server: studio
+    receiveRequest:
+      timeout: 20000
+      GET:
+        path: "/studio/v1/members/stu-001"
+        headers:
+        - name: X-Api-Key
+          value: "ce-test-studio-apiKey"
+        - name: X-Correlation-ID
+          value: "corr-tc-002"
+- http:
+    server: studio
+    sendResponse:
+      response:
+        status: '200'
+        contentType: application/json
+        body:
+          data: |-
+            {
+              "id": "stu-001",
+              "full_name": "José D'Ávila \"Zé\" 🧘",
+              "email": "JOSÉ@EXAMPLE.COM",
+              "tax_id": "00011122233",
+              "active": false,
+              "extra": 1
+            }
+- http:
+    client: sut
+    receiveResponse:
+      timeout: 20000
+      response:
+        status: '200'
+        headers:
+        - name: X-Correlation-ID
+          value: "corr-tc-002"
+        body:
+          data: |-
+            {
+              "id": "stu-001",
+              "name": "José D'Ávila \"Zé\" 🧘",
+              "email": "josé@example.com",
+              "document": "00011122233",
+              "status": "INACTIVE"
+            }

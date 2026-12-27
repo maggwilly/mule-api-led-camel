@@ -1,0 +1,111 @@
+[
+  {
+    "id": "call-processor/1-until-successful#success after a failure",
+    "kind": "retry",
+    "at": "src/main/mule/processor-backend.xml:16",
+    "what": "success after a failure"
+  },
+  {
+    "id": "call-processor/1-until-successful#retries exhausted",
+    "kind": "retry",
+    "at": "src/main/mule/processor-backend.xml:16",
+    "what": "retries exhausted"
+  },
+  {
+    "id": "call-processor/2-choice#when 1: #[attributes.statusCode == 402]",
+    "kind": "choice",
+    "at": "src/main/mule/processor-backend.xml:24",
+    "what": "when 1: #[attributes.statusCode == 402]"
+  },
+  {
+    "id": "call-processor/2-choice#when 2: #[attributes.statusCode >= 400]",
+    "kind": "choice",
+    "at": "src/main/mule/processor-backend.xml:24",
+    "what": "when 2: #[attributes.statusCode >= 400]"
+  },
+  {
+    "id": "call-processor/2-choice#no condition is true",
+    "kind": "choice",
+    "at": "src/main/mule/processor-backend.xml:24",
+    "what": "no condition is true"
+  },
+  {
+    "id": "call-processor/1-until-successful!MULE:RETRY_EXHAUSTED",
+    "kind": "error",
+    "at": "src/main/mule/processor-backend.xml:16",
+    "what": "MULE:RETRY_EXHAUSTED"
+  },
+  {
+    "id": "call-processor/1-until-successful/1-request!HTTP:CONNECTIVITY",
+    "kind": "error",
+    "at": "src/main/mule/processor-backend.xml:17",
+    "what": "HTTP:CONNECTIVITY"
+  },
+  {
+    "id": "call-processor/1-until-successful/1-request!HTTP:TIMEOUT",
+    "kind": "error",
+    "at": "src/main/mule/processor-backend.xml:17",
+    "what": "HTTP:TIMEOUT"
+  },
+  {
+    "id": "call-processor/1-until-successful/1-request!HTTP:BAD_REQUEST",
+    "kind": "error",
+    "at": "src/main/mule/processor-backend.xml:17",
+    "what": "HTTP:BAD_REQUEST or another one with the same handling (11)",
+    "types": [
+      "HTTP:BAD_REQUEST",
+      "HTTP:UNAUTHORIZED",
+      "HTTP:FORBIDDEN",
+      "HTTP:NOT_FOUND",
+      "HTTP:METHOD_NOT_ALLOWED",
+      "HTTP:NOT_ACCEPTABLE",
+      "HTTP:UNSUPPORTED_MEDIA_TYPE",
+      "HTTP:TOO_MANY_REQUESTS",
+      "HTTP:INTERNAL_SERVER_ERROR",
+      "HTTP:SERVICE_UNAVAILABLE",
+      "HTTP:PARSING"
+    ]
+  },
+  {
+    "id": "call-processor/2-choice/2-when/1-raise-error!PAYMENTS:REJECTED",
+    "kind": "error",
+    "at": "src/main/mule/processor-backend.xml:29",
+    "what": "PAYMENTS:REJECTED"
+  },
+  {
+    "id": "payments-sapi-main#nominal",
+    "kind": "nominal",
+    "at": "src/main/mule/payments-sapi.xml:15",
+    "what": "successful call"
+  },
+  {
+    "id": "post:\\charges:application\\json:payments-sapi-config#nominal",
+    "kind": "nominal",
+    "at": "src/main/mule/payments-sapi.xml:30",
+    "what": "successful call"
+  },
+  {
+    "id": "contract:POST /charges 201",
+    "kind": "contract",
+    "at": "work\\payments-sapi\\contract\\openapi.yaml",
+    "what": "response 201"
+  },
+  {
+    "id": "contract:POST /charges without X-Correlation-ID",
+    "kind": "contract",
+    "at": "work\\payments-sapi\\contract\\openapi.yaml",
+    "what": "header X-Correlation-ID missing"
+  },
+  {
+    "id": "contract:POST /charges without Idempotency-Key",
+    "kind": "contract",
+    "at": "work\\payments-sapi\\contract\\openapi.yaml",
+    "what": "header Idempotency-Key missing"
+  },
+  {
+    "id": "contract:POST /charges invalid body",
+    "kind": "contract",
+    "at": "work\\payments-sapi\\contract\\openapi.yaml",
+    "what": "body that violates the schema"
+  }
+]

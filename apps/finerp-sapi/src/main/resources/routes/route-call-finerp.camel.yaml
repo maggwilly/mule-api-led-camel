@@ -1,0 +1,48 @@
+- route:
+    id: call-finerp
+    description: The single exit to the ERP. 2xx and 4xx are answers, anything else is a failure and is repeated. The Idempotency-Key of the caller is not sent, the ERP recognises the reference.
+    from:
+      id: from-call-finerp
+      uri: direct:call-finerp
+      steps:
+      - removeHeaders:
+          id: drop-caller-headers
+          pattern: '*'
+      - setHeader:
+          id: finerp-http-method
+          name: CamelHttpMethod
+          expression:
+            constant:
+              expression: POST
+      - setHeader:
+          id: finerp-http-path
+          description: Joined to the base path with a single slash.
+          name: CamelHttpPath
+          expression:
+            constant:
+              expression: /erp/v1/titulos
+      - setHeader:
+          id: sent-correlation-id
+          name: X-Correlation-ID
+          expression:
+            simple:
+              expression: ${variable.correlationId}
+      - setHeader:
+          id: sent-content-type
+          name: Content-Type
+          expression:
+            constant:
+              expression: application/json; charset=UTF-8
+      - to:
+          id: send-to-finerp
+          uri: '{{finerp.protocol}}://{{finerp.host}}:{{finerp.port}}{{finerp.basePath}}'
+          parameters:
+            okStatusCodeRange: 200-299,400-499
+            responseTimeout: '{{finerp.timeoutMs}}'
+            authMethod: Basic
+            authUsername: RAW({{finerp.username}})
+            authPassword: RAW({{finerp.password}})
+            authenticationPreemptive: true
+      - convertBodyTo:
+          id: read-finerp-answer
+          type: java.lang.String

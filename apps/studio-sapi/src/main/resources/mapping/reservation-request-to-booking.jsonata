@@ -1,0 +1,4 @@
+(
+  $nn := function($v){ $exists($v) ? $v : null };
+  { 'member_id': $nn(studentId), 'session_id': $nn(classId), 'hold': true }
+)
